@@ -1,4 +1,4 @@
-import type { FrontendRoom, FrontendPlayer } from "../types/roomTypes";
+import type { RoomView, RoomPlayerView } from "@shared/room";
 import { CARDS, SCREEN } from "./Layouts.ts";
 import { drawCard } from "../../network/gameNetwork";
 import { EventBus } from "../../events/EventBus";
@@ -40,7 +40,7 @@ export class RenderManager {
   }
 
   // this.scene.add.* on a destroyed scene throws "can't access property 'add'".
-  render(room: FrontendRoom) {
+  render(room: RoomView) {
     if (!this.scene || !this.scene.sys?.game) return; // guards against a race where the scene is destroyed but a socket event still triggers this render
 
     this.clearPlayers();
@@ -117,7 +117,7 @@ export class RenderManager {
     this.pendingDrawText.setOrigin(0.5);
   }
 
-  private renderDiscardPile(room: FrontendRoom) {
+  private renderDiscardPile(room: RoomView) {
     if (!room.game?.discardTopCard) return; // JESS: if discardTopCard is undefined, we don't need to render the discard pile
 
     const sprite = this.scene.add.image(
@@ -152,7 +152,7 @@ export class RenderManager {
   }
 
   private renderPlayer(
-    player: FrontendPlayer,
+    player: RoomPlayerView,
     pos: Position,
     current_turn: string | undefined,
   ) {

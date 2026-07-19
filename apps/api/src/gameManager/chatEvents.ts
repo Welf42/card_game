@@ -74,8 +74,8 @@ export function prepareStrChatMsg(playerId: string, roomId: string, msgType: Cha
 
 
 // Helper to add message to room's chat history and trim history if exceeds max
-function addMsgToChatHistory(room: Room, username: string, msg: string, avatarUrl?: string) {
-    room.chatHistory.push({ username, msg, avatarUrl: avatarUrl ?? "" });
+function addMsgToChatHistory(room: Room, senderId: string, msg: string, avatarUrl?: string) {
+    room.chatHistory.push({ senderId, msg, avatarUrl });
     if (room.chatHistory.length > MAX_MSG_HISTORY) {
         room.chatHistory.shift();
     }

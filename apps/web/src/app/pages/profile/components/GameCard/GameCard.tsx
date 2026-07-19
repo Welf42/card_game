@@ -6,10 +6,7 @@ import PendingCard from "./CardTypes/PendingCard";
 import CreateCard from "./CardTypes/CreateCard";
 import JoinRoom from "./CardTypes/JoinCard";
 import { cn } from "@/shared/lib/utils";
-
-type PlayerInfoResponse = {
-  activeRoom: { roomId: string; roomName: string } | null;
-};
+import type { PlayerInfoResponse } from "@shared/player-info";
 
 export function GameCard() {
   const [activeTab, setActiveTab] = useState<"create" | "join">("create");

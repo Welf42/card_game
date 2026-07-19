@@ -1,9 +1,4 @@
-import {
-  PuzzlePieceIcon,
-  TrophyIcon,
-  UserGroupIcon,
-  SparklesIcon,
-} from "@heroicons/react/24/solid";
+import { Puzzle, Trophy, Users, Sparkles } from "lucide-react";
 
 import { ProgressBar } from "./ProgressBar";
 import skipCard from "@/assets/icons/skip_card.webp";
@@ -98,28 +93,28 @@ function Stats({
       value: rank != null ? `#${rank}` : "?",
       color: "text-amber-900",
       bgColor: "bg-amber-400",
-      icon: TrophyIcon,
+      icon: Trophy,
     },
     {
       label: "Total matches",
       value: gamesPlayed,
       color: "text-rose-900",
       bgColor: "bg-rose-500",
-      icon: UserGroupIcon,
+      icon: Users,
     },
     {
       label: "Winning points",
       value: `${wins}`,
       color: "text-emerald-800",
       bgColor: "bg-emerald-400",
-      icon: SparklesIcon,
+      icon: Sparkles,
     },
     {
       label: "Win rate",
       value: `${Math.round(winRate)}%`,
       color: "text-sky-900",
       bgColor: "bg-sky-400",
-      icon: PuzzlePieceIcon,
+      icon: Puzzle,
     },
   ];
 

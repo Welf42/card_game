@@ -12,7 +12,7 @@
 
 
 import { FastifyInstance } from "fastify";
-import { Socket } from "socket.io";
+import type { AppSocket } from "../types";
 import { gameManager, utils } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 import { registerRoomHandlers } from "./room.handlers";
@@ -25,7 +25,7 @@ import { logger } from "../../logger";
 
 export function registerSocketHandlers(
   app: FastifyInstance,
-  socket: Socket
+  socket: AppSocket
 ) {
 
  // Broadcast Game Canvas to everyone including the sender
@@ -109,7 +109,7 @@ export function registerSocketHandlers(
 
 
 /// Helper function to send system messages to the room chat (like player joined, left, game started, etc)
-export function systemChatMsg(playerId: string, roomId: string, socket: Socket,msgType: ChatMsgType) {
+export function systemChatMsg(playerId: string, roomId: string, socket: AppSocket, msgType: ChatMsgType) {
   const res = gameManager.prepareStrChatMsg(playerId, roomId, msgType);
   if (!res.success) {
     logger.error({ roomId, msgType, error: res.error }, "failed to send system message");

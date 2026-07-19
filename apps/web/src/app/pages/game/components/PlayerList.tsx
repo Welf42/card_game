@@ -1,14 +1,11 @@
-import type { PlayerListItem } from "../hooks/useGamePage";
+import type { PlayerListItem, GameOverState } from "../hooks/useGamePage";
 import { useRef, useState, useEffect } from "react";
-import { ClockIcon } from "@heroicons/react/24/solid";
+import { Clock } from "lucide-react";
 
 type PlayerListProps = {
   playerList: PlayerListItem[];
   clientUsername?: string;
-  gameOver?: {
-    reason: "finished" | "lonely";
-    winnerId?: string;
-  } | null;
+  gameOver?: GameOverState;
 };
 
 function PlayerStatus({
@@ -19,7 +16,7 @@ function PlayerStatus({
 }: {
   dropped: boolean;
   isPlayerTurn: boolean;
-  gameOver?: { reason: "finished" | "lonely"; winnerId?: string } | null;
+  gameOver?: GameOverState;
   playerId: string;
 }) {
   return (
@@ -32,7 +29,7 @@ function PlayerStatus({
       {dropped && (
         <>
           <span className="flex items-center justify-center gap-0.5 text-[11px] lg:text-xs 2xl:text-sm font-medium text-slate-500">
-            <ClockIcon className="size-2 lg:size-2.5 2xl:size-3" />
+            <Clock className="size-2 lg:size-2.5 2xl:size-3" />
             Dropped
           </span>
         </>
@@ -58,7 +55,7 @@ function PlayerItem({
 }: {
   player: PlayerListItem;
   clientUsername?: string;
-  gameOver?: { reason: "finished" | "lonely"; winnerId?: string } | null;
+  gameOver?: GameOverState;
 }) {
   const [cacheBuster] = useState(() => Date.now()); // forces the avatar image to reload when the src changes
   const isYou = player.userName === clientUsername;

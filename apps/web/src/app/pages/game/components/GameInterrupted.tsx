@@ -1,16 +1,19 @@
 import { useNavigate } from "react-router";
 import { useEffect, useRef } from "react";
 import { socket } from "@/socket/Socket";
+import type { GameOverState } from "../hooks/useGamePage";
+
+type Reason = NonNullable<GameOverState>["reason"];
 
 type Props = {
-  reason: "finished" | "lonely";
+  reason: Reason;
   winnerId?: string;
   playerId?: string;
   roomName?: string;
 };
 
 function getReasonDetails(
-  reason: "finished" | "lonely",
+  reason: Reason,
   winnerId?: string,
   playerId?: string,
   roomName?: string,

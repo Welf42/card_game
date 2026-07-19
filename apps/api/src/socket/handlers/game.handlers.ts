@@ -10,14 +10,15 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
 import { FastifyInstance } from "fastify";
+import type { AppSocket } from "../types";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 import { systemChatMsg } from "./index";
 import { ChatMsgType } from "../../gameManager/chatEvents";
 import { createGameRecord, finalizeGame, abortGame } from "../../services/game.service";
 import { getGameCanvasRoom } from "../../gameManager/dataToFrontend"
+import type { SelectableColor } from "@shared/card";
 import "../../plugins/prisma"; // Load Prisma module augmentation
 
 // type Event = { color: boolean; uno: boolean; finish: boolean };
@@ -27,7 +28,7 @@ import "../../plugins/prisma"; // Load Prisma module augmentation
 
 export function registerGameHandlers(
   app: FastifyInstance,
-  socket: Socket,
+  socket: AppSocket,
   broadcastGameCanvas: (roomId: string) => void,
   broadcastGamePage: (roomId: string) => void,
 ) {
@@ -92,16 +93,18 @@ export function registerGameHandlers(
   });
 
   // Select color for wild card. When a player selects a color
-  socket.on("select_wild_color", ({ color }: { color: string }) => {
+  socket.on("select_wild_color", ({ color }) => {
     const { playerId } = getIdentity(socket);
 
-    const validColors = ["red", "blue", "green", "yellow"] as const;
-    if (!validColors.includes(color as (typeof validColors)[number])) {
+    // Runtime check: the type only guarantees this at compile time, the actual
+    // wire payload from a socket event is not verified by TypeScript.
+    const validColors: SelectableColor[] = ["red", "blue", "green", "yellow"];
+    if (!validColors.includes(color)) {
       socket.emit("error", { message: "Invalid color" });
       return;
     }
 
-    const res = gameManager.selectWildColor(playerId, color as (typeof validColors)[number]);
+    const res = gameManager.selectWildColor(playerId, color);
     if (!res.success) {
       socket.emit("error", { message: res.error });
       return;

@@ -1,10 +1,10 @@
 import {
-  SparklesIcon,
-  BookmarkIcon, // beginner icon
-  BookOpenIcon, // intermediate icon
-  AcademicCapIcon, // expert icon
-  FireIcon, // master icon
-} from "@heroicons/react/24/solid";
+  Sparkles, // newbie icon
+  Bookmark, // beginner icon
+  BookOpen, // intermediate icon
+  GraduationCap, // expert icon
+  Flame, // master icon
+} from "lucide-react";
 
 export function ExperienceBadge({
   gamesPlayed,
@@ -24,7 +24,7 @@ export function ExperienceBadge({
       winRange: [70, 100],
       textColor: "text-violet-700",
       bgColor: "bg-violet-200",
-      icon: FireIcon,
+      icon: Flame,
     },
     {
       level: "Expert",
@@ -32,7 +32,7 @@ export function ExperienceBadge({
       winRange: [70, 100],
       textColor: "text-rose-700",
       bgColor: "bg-rose-200",
-      icon: AcademicCapIcon,
+      icon: GraduationCap,
     },
     {
       level: "Intermediate",
@@ -40,7 +40,7 @@ export function ExperienceBadge({
       winRange: [40, 100],
       textColor: "text-amber-700",
       bgColor: "bg-amber-200",
-      icon: BookOpenIcon,
+      icon: BookOpen,
     },
     {
       level: "Beginner",
@@ -48,7 +48,7 @@ export function ExperienceBadge({
       winRange: [0, 100],
       textColor: "text-sky-700",
       bgColor: "bg-sky-200",
-      icon: BookmarkIcon,
+      icon: Bookmark,
     },
     {
       level: "Newbie",
@@ -56,7 +56,7 @@ export function ExperienceBadge({
       winRange: [0, 0],
       textColor: "text-gray-700",
       bgColor: "bg-slate-200",
-      icon: SparklesIcon,
+      icon: Sparkles,
     },
   ];
 
@@ -71,7 +71,7 @@ export function ExperienceBadge({
       level: "Master",
       textColor: "text-violet-700",
       bgColor: "bg-violet-200",
-      icon: FireIcon,
+      icon: Flame,
     };
 
   return (

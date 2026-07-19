@@ -16,15 +16,16 @@ import { registerSocketHandlers } from "./handlers";
 import { createAuthMiddleware } from "./middleware/auth";
 import { gameManager } from "../gameManager";
 import { Player } from "../gameManager/types";
+import type { AppServer } from "./types";
 
 declare module "fastify" {
   interface FastifyInstance {
-    io: SocketIOServer;
+    io: AppServer;
   }
 }
 
 export function setupSocket(app: FastifyInstance) {
-  const io = new SocketIOServer(app.server, {
+  const io: AppServer = new SocketIOServer(app.server, {
     path: "/socket.io",
     cors: { origin: true },
   });

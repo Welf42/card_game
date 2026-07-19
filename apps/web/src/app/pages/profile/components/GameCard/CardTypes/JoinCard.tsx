@@ -26,8 +26,8 @@ export default function JoinCard({
     }
 
     // One-shot: listen for error on this specific join attempt
-    socket.once("error", (err: { message: string }) => {
-      setErrorMessage(err.message);
+    socket.once("error", (err) => {
+      setErrorMessage(err.message ?? "Something went wrong");
       setIsJoining(false);
     });
 

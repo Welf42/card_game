@@ -1,13 +1,11 @@
 import { useCallback } from "react";
 import { socket } from "@/socket/Socket";
+import type { GameOverState } from "../hooks/useGamePage";
 
 type StartGameButtonProps = {
   gameStarted: boolean;
   canvasError?: string | null;
-  gameOver?: {
-    reason: "finished" | "lonely";
-    winnerId?: string;
-  } | null;
+  gameOver?: GameOverState;
 };
 
 export default function StartGameButton({

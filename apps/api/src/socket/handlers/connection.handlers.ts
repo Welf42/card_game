@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
 import { FastifyInstance } from "fastify";
+import type { AppSocket } from "../types";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 
@@ -20,7 +20,7 @@ import { getIdentity } from "../socket.utils";
 
 export function registerConnectionHandlers(
   app: FastifyInstance,
-  socket: Socket,
+  socket: AppSocket,
   _broadcastGameCanvas: (roomId: string) => void
 ) {
     const { playerId, userName } = getIdentity(socket);

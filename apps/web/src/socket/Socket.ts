@@ -1,8 +1,8 @@
-import { io } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 import { EventBus } from "../events/EventBus";
-import type { FrontendRoom } from "../gameCanvas/types/roomTypes";
+import type { ClientToServerEvents, ServerToClientEvents } from "@shared/socket-events";
 
-export const socket = io({
+export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({
   path: "/socket.io",
   autoConnect: false, // IMPORTANT: this is false because Jess' AuthContext is what controls socket connection base on the authentication state of the user
   withCredentials: true, // we need this to send the cookie with the socket connection so that the server can authenticate the user
@@ -16,23 +16,27 @@ window.addEventListener("pageshow", (event) => {
   }
 });
 
-socket.on("room_state", (frontendRoom: FrontendRoom) => {
-  EventBus.emit("room_state", frontendRoom);
+socket.on("room_state", (room) => {
+  EventBus.emit("room_state", room);
 });
 
-socket.on("uno", (frontendRoom: FrontendRoom) => {
-  EventBus.emit("uno", frontendRoom);
+socket.on("uno", (payload) => {
+  EventBus.emit("uno", payload);
 });
 
-socket.on("display_pass_button", (frontendRoom: FrontendRoom) => {
-  EventBus.emit("display_pass_button", frontendRoom);
+socket.on("display_pass_button", () => {
+  EventBus.emit("display_pass_button");
 });
 
-socket.on("show_colors", (frontendRoom: FrontendRoom) => {
-  EventBus.emit("show_colors", frontendRoom);
+socket.on("show_colors", (payload) => {
+  EventBus.emit("show_colors", payload);
 });
 
-socket.on("error_front", (error: string) => {
+socket.on("error_front", (error) => {
   EventBus.emit("error_front", error);
+});
+
+socket.on("game_aborted", (payload) => {
+  EventBus.emit("game_aborted", payload);
 });
 

@@ -22,6 +22,7 @@ import { Game as GameInstance } from "../gamelogic/Game";
 import { Card } from "../gamelogic/Card";
 import { Player as GamePlayer } from "../gamelogic/Player";
 import { logger } from "../logger";
+import type { SelectableColor } from "@shared/card";
 
 type Event = { color: boolean; uno: boolean; finish: boolean };
 
@@ -85,7 +86,7 @@ export function drawCard(playerId: string): RoomIdResult {
 // Select color for wild card
 export function selectWildColor(
   playerId: string,
-  color: "red" | "blue" | "green" | "yellow",
+  color: SelectableColor,
 ): RoomIdResult {
   const roomId = gm.getPlayerRoomId(playerId);
   if (!roomId)

@@ -10,8 +10,8 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
 import { FastifyInstance } from "fastify";
+import type { AppSocket } from "../types";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 import { systemChatMsg } from ".";
@@ -21,7 +21,7 @@ import { ChatMsgType } from "../../gameManager/chatEvents";
 
 export function registerRoomHandlers(
   app: FastifyInstance,
-  socket: Socket,
+  socket: AppSocket,
   broadcastGameCanvas: (roomId: string) => void,
   broadcastGamePage: (roomId: string) => void,
 ) {
@@ -57,7 +57,6 @@ export function registerRoomHandlers(
     gameManager.cancelDropTimer(playerId); // Cancel room-page drop timer if player rejoined in time
     socket.emit("room_joined", { roomName });
     systemChatMsg(playerId, roomId, socket, ChatMsgType.JOIN_ROOM);
-    socket.emit("chatHistory", res.room.chatHistory); // Send chat history to player when they join the room
     broadcastGamePage(roomId);
     app.log.info({ playerId, username: userName, socketId: socket.id, roomId, roomName }, "[room:join_room] success");
   });
@@ -123,17 +122,4 @@ export function registerRoomHandlers(
     const exists = gameManager.getRoomsByNameMap().has(roomName);
     socket.emit("room_exists_response", { roomName, exists });
   });
-
-  // Check if player is part of the room with the given name, returns room name and isPart boolean true or false
-  socket.on("is_part_of_room", ({ roomName }: { roomName: string }) => {
-    const { playerId } = getIdentity(socket);
-    const potentialRoom = gameManager.getRoomByName(roomName);
-    if (!potentialRoom) {
-      return socket.emit("part_of_room_response", { roomName, isPart: false });
-    }
-    const playerRoomId = gameManager.getPlayerRoomId(playerId);
-    const isPart = playerRoomId === potentialRoom.id;
-    socket.emit("part_of_room_response", { roomName, isPart });
-  });
-  
 }

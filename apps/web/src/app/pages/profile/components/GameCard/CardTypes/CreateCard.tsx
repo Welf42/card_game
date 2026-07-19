@@ -24,8 +24,8 @@ export default function CreateCard({
       );
       return;
     }
-    socket.once("error", (err: { message: string }) => {
-      setErrorMessage(err.message);
+    socket.once("error", (err) => {
+      setErrorMessage(err.message ?? "Something went wrong");
       setIsCreating(false);
     });
 

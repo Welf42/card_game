@@ -10,9 +10,9 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
+import type { AppSocket } from "./types";
 
-export function getIdentity(socket: Socket) {
+export function getIdentity(socket: AppSocket) {
   return {
     playerId: socket.userId,
     socketId: socket.id,

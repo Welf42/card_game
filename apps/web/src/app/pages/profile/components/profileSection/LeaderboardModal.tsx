@@ -1,12 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  XMarkIcon,
-  TrophyIcon,
-  PuzzlePieceIcon,
-  GlobeAmericasIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
-} from "@heroicons/react/24/solid";
+import { X, Trophy, Puzzle, Globe, ChevronLeft, ChevronRight } from "lucide-react";
 import {
   Avatar,
   AvatarImage,
@@ -77,7 +70,7 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
       <div className="relative w-[clamp(150px,90vw,600px)] max-h-[80vh] overflow-hidden rounded-3xl bg-stone-100 shadow-2xl flex flex-col">
         {/* Header */}
         <div className="relative flex items-center justify-center border-b bg-sky-400 px-[clamp(0.25rem,2vw,1.5rem)] py-[clamp(0.25rem,1.5vw,1rem)]">
-          <GlobeAmericasIcon className="size-[clamp(0.75rem,3vw,2rem)] text-sky-900 shrink-0 mx-[clamp(0.1rem,0.5vw,0.5rem)]" />
+          <Globe className="size-[clamp(0.75rem,3vw,2rem)] text-sky-900 shrink-0 mx-[clamp(0.1rem,0.5vw,0.5rem)]" />
           <h2 className="text-[clamp(0.5rem,3vw,1.25rem)] font-semibold text-sky-900">
             Global Leaderboard
           </h2>
@@ -85,7 +78,7 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
             onClick={onClose}
             className="absolute right-[clamp(0.25rem,1.5vw,1rem)] rounded-full p-[clamp(0.1rem,0.5vw,0.25rem)] text-gray-500 hover:bg-stone-300 hover:text-gray-800 transition"
           >
-            <XMarkIcon className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
+            <X className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
           </button>
         </div>
 
@@ -173,11 +166,11 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
                         </div>
 
                         <p className="flex items-center gap-[clamp(0.05rem,0.3vw,0.25rem)] text-[clamp(0.3rem,1.5vw,0.625rem)] text-gray-400 leading-tight">
-                          <TrophyIcon className="size-[clamp(0.35rem,1.5vw,1rem)] text-amber-300 shrink-0" />
+                          <Trophy className="size-[clamp(0.35rem,1.5vw,1rem)] text-amber-300 shrink-0" />
                           <span>{entry.wins} wins</span>
                         </p>
                         <p className="flex items-center gap-[clamp(0.05rem,0.3vw,0.25rem)] text-[clamp(0.3rem,1.5vw,0.625rem)] text-gray-400 leading-tight">
-                          <PuzzlePieceIcon className="size-[clamp(0.35rem,1.5vw,1rem)] text-purple-300 shrink-0" />
+                          <Puzzle className="size-[clamp(0.35rem,1.5vw,1rem)] text-purple-300 shrink-0" />
                           <span>{entry.wins + entry.losses} games</span>
                         </p>
                       </div>
@@ -195,7 +188,7 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
                 disabled={page <= 1}
                 className="rounded-full p-[clamp(0.1rem,0.5vw,0.375rem)] text-gray-500 hover:bg-stone-200 disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
-                <ChevronLeftIcon className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
+                <ChevronLeft className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
               </button>
               <span className="text-[clamp(0.35rem,1.5vw,0.75rem)] font-medium text-gray-500">
                 {page} of {totalPages}
@@ -205,7 +198,7 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
                 disabled={page >= totalPages}
                 className="rounded-full p-[clamp(0.1rem,0.5vw,0.375rem)] text-gray-500 hover:bg-stone-200 disabled:opacity-30 disabled:cursor-not-allowed transition"
               >
-                <ChevronRightIcon className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
+                <ChevronRight className="size-[clamp(0.5rem,1.5vw,1.25rem)]" />
               </button>
             </div>
           )}

@@ -1,53 +1,32 @@
 import { useEffect, useState, useRef } from "react";
 import { socket } from "@/socket/Socket";
 import { useAuthContext } from "@/app/auth/AuthContext";
+import type { PlayerInfoResponse } from "@shared/player-info";
+import type { RoomInfoResponse, RoomInfoPlayer } from "@shared/room-info";
+import type { GameState } from "@shared/room";
 
-type PlayerData = {
-  playerId: string;
-  userName: string;
-  avatarUrl?: string;
-  activeRoom: {
-    roomId: string;
-    roomName: string;
-    gameState: "waiting" | "playing" | "finished";
-  } | null;
-};
-
-export type PlayerListItem = {
-  playerId: string;
-  userName: string;
-  avatarUrl?: string;
-  dropped: boolean;
+export type PlayerListItem = RoomInfoPlayer & {
   isPlayerTurn: boolean;
 };
 
-type RoomData = {
-  roomId: string;
-  roomName: string;
-  roomState: string;
-  winnerId?: string | null;
-  players: PlayerListItem[];
-  playerTurnId: string;
-  playerTurnUserName: string;
-};
-
-type GameStartFailedPayload = {
-  message?: string;
-};
+// Assembled client-side from several different events (room state reaching
+// "finished", the lonely_player event, or a server-side game_aborted) — not a
+// single wire shape, so it lives here rather than in the shared package.
+export type GameOverState = {
+  reason: "finished" | "lonely" | "aborted";
+  winnerId?: string;
+} | null;
 
 export function useGamePage(roomName: string) {
   const { user } = useAuthContext();
-  const [playerInfo, setPlayerData] = useState<PlayerData | null>(null);
+  const [playerInfo, setPlayerData] = useState<PlayerInfoResponse | null>(null);
   const [playerList, setPlayerList] = useState<PlayerListItem[]>([]);
   const [gameStarted, setGameStarted] = useState(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
   const [roomError, setRoomError] = useState<string | null>(null);
-  const [gameOver, setGameOver] = useState<{
-    reason: "finished" | "lonely";
-    winnerId?: string;
-  } | null>(null);
+  const [gameOver, setGameOver] = useState<GameOverState>(null);
   const [roomId, setRoomId] = useState<string | undefined>(undefined);
-  const [roomState, setRoomState] = useState<string | undefined>(undefined);
+  const [roomState, setRoomState] = useState<GameState | undefined>(undefined);
 
   // roomName can change across the hook's lifetime without needing to restart
   // the join flow, so effects read it from a ref instead of depending on it directly
@@ -61,7 +40,7 @@ export function useGamePage(roomName: string) {
   // Note: on these room-join errors we currently just show a message via setRoomError
   // rather than navigating away — kept as separate branches since each maps to a
   // distinct backend error and may want different handling later.
-  const handleError = (payload: GameStartFailedPayload) => {
+  const handleError = (payload: { message: string | undefined }) => {
     if (payload?.message === "Room not found") {
       setRoomError(
         "The room you are trying to join does not exist. Please join a different room or create your own.",
@@ -89,23 +68,21 @@ export function useGamePage(roomName: string) {
     }
   };
 
-  const handlePlayerData = (playerData: PlayerData) => {
+  const handlePlayerData = (playerData: PlayerInfoResponse) => {
     setPlayerData(playerData);
   };
 
-  const handleRoomDataResponse = (roomData: RoomData | null) => {
+  const handleRoomDataResponse = (roomData: RoomInfoResponse | null) => {
     if (!roomData) {
       return;
     }
     setRoomId(roomData.roomId);
     setRoomState(roomData.roomState);
-    if (roomData) {
-      const playersData = roomData.players.map((p) => ({
-        ...p,
-        isPlayerTurn: p.userName === roomData.playerTurnUserName, // computes this
-      }));
-      setPlayerList(playersData); // uses the new list
-    }
+    const playersData = roomData.players.map((p) => ({
+      ...p,
+      isPlayerTurn: p.userName === roomData.playerTurnUserName, // computes this
+    }));
+    setPlayerList(playersData); // uses the new list
     // If the game is already finished when reconnecting, shows GameOver
     if (roomData.roomState === "finished") {
       setGameOver({ reason: "finished", winnerId: roomData.winnerId ?? undefined });
@@ -116,8 +93,12 @@ export function useGamePage(roomName: string) {
     setGameStarted(true);
   };
 
-  const handleGameStartFailed = ({ message }: GameStartFailedPayload) => {
+  const handleGameStartFailed = ({ message }: { message: string | undefined }) => {
     setCanvasError(message ?? "Unable to start the game.");
+  };
+
+  const handleGameAborted = () => {
+    setGameOver({ reason: "aborted" });
   };
 
   //#endregion
@@ -147,10 +128,6 @@ export function useGamePage(roomName: string) {
   useEffect(() => {
     if (!user) return; // waits for user and socket connection before doing anything
 
-    // TODO:
-    // socket on game_finished  handleEndGame to trigger end game screen with winner info and to prompt player to leave
-    // the room and navigate back to profile or home page or something like that
-
     // Listen to socket events
     socket.on("player_info_response", handlePlayerData);
     socket.on("room_info_response", handleRoomDataResponse);
@@ -159,12 +136,10 @@ export function useGamePage(roomName: string) {
     socket.on("game_start_error", handleGameStartFailed);
 
     // Game-over events
-    socket.on("game_finished", ({ winnerId }: { winnerId?: string }) =>
-      setGameOver({ reason: "finished", winnerId }),
-    );
     socket.on("lonely_player", () => {
       setGameOver({ reason: "lonely" });
     });
+    socket.on("game_aborted", handleGameAborted);
 
     // emit socket events
     socket.emit("join_room", { roomName: roomNameRef.current });
@@ -178,8 +153,8 @@ export function useGamePage(roomName: string) {
       socket.off("room_info_response", handleRoomDataResponse);
       socket.off("game_start_success", handleGameStartSuccess);
       socket.off("game_start_error", handleGameStartFailed);
-      socket.off("game_finished");
       socket.off("lonely_player");
+      socket.off("game_aborted", handleGameAborted);
     };
   }, [user]); // ⬅️ runs when user becomes available
 

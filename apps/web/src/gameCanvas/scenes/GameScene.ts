@@ -1,6 +1,6 @@
 import { Scene } from "phaser";
 import { EventBus } from "../../events/EventBus";
-import type { FrontendRoom } from "../types/roomTypes";
+import type { RoomView } from "@shared/room";
 import { BoardManager } from "../managers/BoardManager";
 import { InputManager } from "../managers/InputManager";
 import { RenderManager } from "../managers/RenderManager";
@@ -9,7 +9,7 @@ import { Announcement } from "../managers/Announcemente";
 import { canvasRefresh } from "../../network/gameNetwork";
 
 export class GameScene extends Scene {
-  private room!: FrontendRoom;
+  private room!: RoomView;
   private myPlayerId: string = "";
 
   private boardManager!: BoardManager;
@@ -64,7 +64,7 @@ export class GameScene extends Scene {
     canvasRefresh();
   }
 
-  private onRoomState(room: FrontendRoom) {
+  private onRoomState(room: RoomView) {
     // Guard: prevent render before scene is fully initialized
     // if (!this.scene.isActive()) return;
     this.uiManager.hidePassTurnButtons(); 

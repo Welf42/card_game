@@ -1,7 +1,8 @@
 import { selectWildColor, passTurn } from "../../network/gameNetwork";
+import type { SelectableColor } from "@shared/card";
 
 interface ColorButton {
-  color: "red" | "blue" | "green" | "yellow";
+  color: SelectableColor;
   hex: number;
 }
 

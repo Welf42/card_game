@@ -24,6 +24,8 @@ export default defineConfig(() => {
         // This tells Vite: whenever you see "@", look in the "src" folder
         { find: /^@\/(.*)/, replacement: path.resolve(__dirname, "src") + "/$1" },
         { find: "src", replacement: path.resolve(__dirname, "src") },
+        // Shared types package (packages/shared) — plain TS source, no build step
+        { find: /^@shared\/(.*)/, replacement: path.resolve(__dirname, "../../packages/shared/src") + "/$1" },
       ],
     },
   };
