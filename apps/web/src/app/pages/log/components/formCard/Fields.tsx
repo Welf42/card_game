@@ -153,7 +153,7 @@ export function Form({
               {field.extra}
             </div>
             <Input
-              className="bg-slate-500/20 text-slate-800 border-0 text-xs md:text-sm h-8 md:h-10"
+              className="bg-black/40 text-stone-100 placeholder:text-stone-500 border border-amber-900/30 focus-visible:ring-amber-600/50 focus-visible:border-amber-700/60 text-xs md:text-sm h-8 md:h-10"
               id={field.id}
               type={field.type}
               placeholder={field.placeholder}
@@ -172,7 +172,7 @@ export function Form({
           <Button
             type="submit"
             disabled={isLoading}
-            className="bg-emerald-400 mt-5 hover:bg-emerald-500 text-white active:scale-95 transition-transform text-xs md:text-sm h-8 md:h-11"
+            className="bg-amber-600 mt-5 hover:bg-amber-500 text-black font-semibold active:scale-95 transition-transform text-xs md:text-sm h-8 md:h-11"
           >
             {isLoading ? `Loading ${submitLabel} request..` : submitLabel}
           </Button>

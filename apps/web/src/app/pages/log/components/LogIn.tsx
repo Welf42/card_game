@@ -20,7 +20,7 @@ export function Login({
   };
 
   return (
-    <Card className="h-full rounded-2xl border-2 border-gray-200 bg-white shadow-2xl shadow-slate-900 justify-center">
+    <Card className="h-full rounded-2xl border border-amber-900/40 bg-linear-to-b from-stone-900 via-neutral-900 to-black text-stone-100 shadow-2xl shadow-black/60 justify-center">
       <Header
         cardTitle={"Log in"}
         cardDescription="Don't have an account?"

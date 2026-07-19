@@ -27,13 +27,15 @@ export function Header({
 }) {
   return (
     <CardHeader className="text-center">
-      <CardTitle className="text-3xl md:text-4xl">{cardTitle}</CardTitle>
+      <CardTitle className="font-display text-3xl md:text-4xl tracking-wide text-amber-100">
+        {cardTitle}
+      </CardTitle>
       <CardDescription
-      className="text-xs md:text-sm text-slate-400"
+      className="text-xs md:text-sm text-stone-400"
       >{cardDescription}
       <Button
         variant="link"
-        className="text-xs md:text-sm px-2 text-orange-400 hover:text-orange-500 transition-transform"
+        className="text-xs md:text-sm px-2 text-amber-500 hover:text-amber-400 transition-transform"
         onClick={() => onRequestMode(toggleTarget)}
       >
         {togglePageName}
