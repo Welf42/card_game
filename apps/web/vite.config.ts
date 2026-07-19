@@ -1,7 +1,8 @@
-import path from "path";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
-/* 
+/*
   Switched to REACT-SWC: it builds faster and good for game development.
   If you want to switch back to the default babel plugin:
   - replace '@vitejs/plugin-react-swc' with '@vitejs/plugin-react'
@@ -11,18 +12,17 @@ import { defineConfig } from "vite";
 */
 import react from "@vitejs/plugin-react-swc";
 
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
 // https://vite.dev/config/
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: [
-         // This tells Vite: whenever you see "@", look in the "src" folder
-        // "@": path.resolve(__dirname, "./src"),
-        //  "src": path.resolve(__dirname, "./src"),
+        // This tells Vite: whenever you see "@", look in the "src" folder
         { find: /^@\/(.*)/, replacement: path.resolve(__dirname, "src") + "/$1" },
-        { find: /^@dice\/(.*)/, replacement: path.resolve(__dirname, "@") + "/$1" },
         { find: "src", replacement: path.resolve(__dirname, "src") },
       ],
     },

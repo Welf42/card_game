@@ -25,11 +25,9 @@
     "noUncheckedSideEffectImports": true,
 
     /* Path aliases for shadcn*/
-    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@dice/*": ["./@/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src"]
