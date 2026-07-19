@@ -1,6 +1,13 @@
 # Input Validation & Attack Prevention
 
-How every input in the Transcendence app is validated, and what attacks it prevents.
+How every input in the app is validated, and what attacks it prevents.
+
+Auth (sign-up/sign-in/sign-out) is handled by [Better Auth](https://www.better-auth.com/)
+as of the migration off hand-rolled JWTs — see
+[`auth-token-architecture.md`](auth-token-architecture.md). Its own validation
+and cookie/CSRF handling replaced the custom Fastify-schema + bcrypt approach
+described in the old version of this doc; sections 1–2 and 7 below reflect
+the current behavior.
 
 ---
 
@@ -13,16 +20,19 @@ User Input → [Frontend Validation] → [Backend Validation] → Application
 ```
 
 - **Frontend** — instant feedback for the user (UX), but **never trusted** alone
-- **Backend** — the real security gate; Fastify schema validation runs before any handler code
+- **Backend** — the real security gate. Auth endpoints get Better Auth's own
+  validation; everything else validates inline in the route handler (no
+  Fastify/Zod schema layer is wired up yet — see "Route-level input
+  validation" in section 7)
 
 ---
 
-## 1. Login Form (`POST /api/auth/login`)
+## 1. Sign-in (`POST /api/auth/sign-in/email`)
 
 | Layer | Validation |
 |-------|-----------|
 | **Frontend** | Email format (`/^[^\s@]+@[^\s@]+\.[^\s@]+$/`), password ≥8 chars, **SQL injection pattern detection** blocks `'`, `"`, `;`, `=`, `\`, comment markers, SQL keywords |
-| **Backend** | Fastify schema: `email` minLength 6 + regex pattern, `password` minLength 6, `additionalProperties: false` rejects extra fields. Rate limit: 10 req / 5 min |
+| **Backend** | Better Auth's own request validation (email format, password present). Note: this project's `rateLimitPlugin` (`@fastify/rate-limit`) is registered with `global: false` and only opted into specific routes (e.g. avatar upload) — it does **not** cover `/api/auth/*`. Better Auth ships its own built-in rate limiting, which this project hasn't customized past its defaults |
 
 ### Frontend SQL injection detection
 
@@ -38,33 +48,34 @@ Before any form data reaches the server, a `hasSqlInjection()` function checks f
 | Encoded injection | `0x...`, `CHAR(`, `CONCAT(`, `LOAD_FILE`, `INTO OUTFILE` |
 | Filter evasion | `/**/`, `/*!*/` (comment-between-keywords bypass) |
 
-> Passwords are **excluded** from this check — they are bcrypt-hashed on the backend, making SQL injection in passwords meaningless.
+> Passwords are **excluded** from this check — Better Auth hashes them with
+> `scrypt` (Node's built-in `node:crypto`, not bcrypt) before they ever touch
+> the database, making SQL injection in a password field meaningless.
 
 ### Prevents
 
 | Attack | How |
 |--------|-----|
 | **SQL Injection** | Frontend blocks injection patterns + Prisma parameterized queries on backend — two-layer defense |
-| **Brute Force** | Rate limit: 10 attempts / 5 min per IP |
-| **NoSQL Injection** | `additionalProperties: false` blocks unexpected fields like `$gt` operators |
+| **Brute Force** | Better Auth's built-in rate limiting (see note above — not this project's own `rateLimitPlugin`) |
 | **XSS** | Input never rendered unsanitized; email is a string, not HTML |
 
 ---
 
-## 2. Signup Form (`POST /api/auth/register`)
+## 2. Sign-up (`POST /api/auth/sign-up/email`)
 
 | Layer | Validation |
 |-------|-----------|
-| **Frontend** | Email format, password ≥8 chars, username 1-20 chars, confirm password must match, **same SQL injection detection as login** (excluding password) |
-| **Backend** | Fastify schema: `email` regex, `password` ≥8 chars + must contain digit + lowercase + uppercase, `username` 1-20 chars + regex `^[a-zA-Z0-9_\\-.]+$`. Rate limit: 10 req / 5 min. Duplicate email/username checks, bcrypt password hashing |
+| **Frontend** | Email format, password ≥8 chars, username 1-20 chars, confirm password must match, **same SQL injection detection as sign-in** (excluding password) |
+| **Backend** | Better Auth: `email` format, `password` ≥8 chars (`minPasswordLength: 8` in `auth.ts` — no complexity requirement beyond length). Duplicate email rejected (422). `username`/`avatarUrl` aren't Better Auth fields — a `databaseHooks.user.create.after` hook creates the app's own `Profile` row right after, see [`auth-token-architecture.md`](auth-token-architecture.md) |
 
 ### Prevents
 
 | Attack | How |
 |--------|-----|
-| **Weak Passwords** | Schema enforces minimum complexity (digit + lowercase + uppercase) |
-| **Username Enumeration** | Generic error messages — no user data leaked |
-| **XSS in Username** | Backend schema enforces `^[a-zA-Z0-9_\\-.]+$` — no `<`, `>`, `"`, `'` or other HTML characters allowed. React JSX auto-escapes as backup. |
+| **Weak Passwords** | Minimum length only (≥8 chars) — Better Auth's default `emailAndPassword` config here doesn't require digit/upper/lowercase mix like the old Fastify schema did |
+| **Email Enumeration** | Sign-in gives a generic "Invalid email or password" (doesn't reveal whether the email exists). Sign-up is the opposite by design — it explicitly returns "User already exists" on a duplicate email, which is standard behavior for this kind of endpoint, not a bug |
+| **XSS in Username** | **Not backend-enforced** — there's no character whitelist on `Profile.username` server-side anymore (the old regex lived in the now-deleted Fastify schema). Protection is entirely React's JSX auto-escaping when rendering `{username}`, which is real and sufficient against *stored* XSS, but a username like `<script>` is accepted and stored as-is — it just never executes because React never treats it as HTML |
 
 ---
 
@@ -139,21 +150,34 @@ Before any form data reaches the server, a `hasSqlInjection()` function checks f
 
 ## 7. All Routes — Global Protections
 
-### JWT Authentication
+### Session Cookie Authentication (Better Auth)
+
+Actual `Set-Cookie` header from a real sign-in (`curl -D -`):
+
+```
+set-cookie: __Secure-better-auth.session_token=...; Max-Age=604800; Path=/; HttpOnly; Secure; SameSite=Lax
+```
 
 | Protection | How |
 |-----------|-----|
-| **Token Theft via XSS** | `httpOnly: true` cookie — JavaScript cannot read the token |
-| **CSRF** | `sameSite: "strict"` cookie — token not sent on cross-site requests |
-| **Token Interception** | `secure: true` cookie — sent only over HTTPS |
+| **Token Theft via XSS** | `HttpOnly` — JavaScript cannot read the cookie |
+| **Token Interception** | `Secure` + the `__Secure-` name prefix — browsers refuse to even set this cookie over a non-HTTPS origin |
+| **CSRF** | `SameSite=Lax` (not `Strict` — Better Auth's default) *plus* an explicit `Origin`-header check against `trustedOrigins` (configured in `auth.ts`) on state-changing requests. A request with a missing/wrong `Origin` gets a 403 regardless of the cookie — verified directly: `curl` without an `Origin` header gets `{"message":"Missing or null Origin"}` on sign-out |
 
-### Fastify Schema Validation
+`SameSite=Lax` alone is weaker than `Strict` against some cross-site GET
+requests, which is why Better Auth backs it up with the `Origin` check rather
+than relying on the cookie flag alone.
 
-Every route with a `schema` block automatically validates:
-- Required fields are present
-- Fields match their declared types (`string`, `number`)
-- Fields match regex patterns (email, password complexity)
-- No extra fields (`additionalProperties: false`)
+### Route-level input validation
+
+`fastify-type-provider-zod` is registered globally (`server.ts`) but **no
+route currently uses it** — same for Fastify's own `schema:` blocks, which
+the old JWT-based auth routes used and this project's current routes don't.
+Right now, non-auth routes (`routes/users.ts`, `routes/profiles.ts`) validate
+inline (e.g. `if (!payload.sub) return reply.code(401)...`, MIME/size checks
+in the avatar handler) rather than through a schema. Auth input validation is
+Better Auth's own job (see section 1–2 above). Adding Zod schemas to
+non-trivial routes as they're built is on `todo.md`.
 
 ### Prisma Parameterized Queries
 
@@ -176,16 +200,15 @@ await app.prisma.user.findUnique({ where: { email: input.email } });
 | SQL Injection | Prisma parameterized queries (all routes) |
 | XSS (Stored) | React JSX auto-escaping + chat messages never stored in DB |
 | XSS (Reflected) | Fastify JSON responses — no HTML rendering |
-| CSRF | `sameSite: "strict"` cookie |
-| Brute Force (login) | Rate limit 10/5min |
-| Brute Force (uploads) | Rate limit 5/5min |
+| CSRF | `SameSite=Lax` cookie + Better Auth's `Origin`-header check against `trustedOrigins` |
+| Brute Force (auth) | Better Auth's built-in rate limiting (defaults, not customized here) |
+| Brute Force (uploads) | This project's own rate limit: 5 req / 5 min per user (`profiles.ts`) |
 | Path Traversal | Filename derived from userId, not user input |
 | Malicious File Upload | MIME check + Sharp image validation |
 | DoS (large payloads) | Nginx 5MB global cap + per-route size limits |
-| NoSQL Injection | `additionalProperties: false` blocks `$gt`/`$ne` operators |
 | Prototype Pollution | Type checks on socket event params |
 | Game State Tampering | Parameter validation on all game events |
-| Weak Passwords | Schema enforces complexity requirements |
+| Weak Passwords | Minimum length only (≥8 chars) — no complexity rule currently configured |
 
 ---
 
@@ -195,20 +218,19 @@ await app.prisma.user.findUnique({ where: { email: input.email } });
 
 CSRF (Cross-Site Request Forgery) is an attack where `evil.com` tricks your browser into sending authenticated requests to our app — for example, a hidden `<form>` that POSTs to `/api/profiles/me/avatar`.
 
-Our JWT cookie uses `sameSite: "strict"`, which tells the browser: _"only send this cookie for requests originating from our own site."_ A cross-site request from `evil.com` will NOT include the cookie, so the request is rejected as unauthenticated.
+Better Auth's session cookie uses `SameSite=Lax`: a real cross-site `<form>` POST from `evil.com` still won't carry the cookie for most request types, but `Lax` is looser than `Strict` (some top-level GET navigations do still attach the cookie). Better Auth compensates with a second, explicit check — every state-changing request's `Origin` header is validated against `trustedOrigins` (configured in `auth.ts`), independent of the cookie's `SameSite` behavior:
 
 ```ts
-reply.setCookie("token", token, {
-  httpOnly: true,
-  secure: true,
-  sameSite: "strict",  // ← blocks CSRF at the browser level
-  path: "/",
-});
+// apps/api/src/auth.ts
+trustedOrigins: [process.env.BETTER_AUTH_URL ?? "https://localhost:8443"],
 ```
 
+Verified directly against the running server: a sign-out request with no `Origin` header gets `403 {"message":"Missing or null Origin"}`, regardless of whether the session cookie is valid.
+
 **Coverage:**
-- ✅ `sameSite: strict` blocks cross-site cookie attachment (the fundamental CSRF mechanism)
-- ✅ Browser support is universal (Chrome, Firefox, Safari, Edge — all since 2020)
+- ✅ `SameSite=Lax` blocks the cookie on cross-site `POST`/form-based CSRF (the common case)
+- ✅ The `Origin` check closes the gap `Lax` leaves open, independent of cookie behavior entirely
+- ✅ Browser support for both mechanisms is universal (Chrome, Firefox, Safari, Edge)
 - ✅ httpOnly cookies prevent token theft via XSS, which is the only scenario `sameSite` doesn't cover
 - ⚠️ A dedicated CSRF token (header-based) would add defense-in-depth but is not required given the above
 

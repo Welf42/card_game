@@ -20,8 +20,8 @@ A reference for the building blocks used in every route file.
 | `{ sub?: string }`, `as`, `type` | TypeScript |
 | `app.post()`, `request`, `reply` | Fastify (web framework) |
 | `preHandler` | Fastify concept |
-| `app.auth` | Our own auth plugin (`plugins/auth.ts`) |
-| `request.user` | Set by `app.auth` after JWT verification |
+| `app.auth` | Our own auth plugin (`plugins/auth.ts`), wraps Better Auth |
+| `request.user` | Set by `app.auth` after a Better Auth session lookup |
 | `app.prisma` | Prisma plugin (`plugins/prisma.ts`) |
 | `.findFirst()`, `.create()`, etc. | Prisma (database client) |
 
@@ -169,9 +169,9 @@ Handles errors that might be thrown. Without it, an unhandled error crashes the 
 
 ```ts
 try {
-  await request.jwtVerify();       // might throw if token is invalid
-} catch (err) {
-  return reply.code(401).send({ error: "unauthorized" });
+  const metadata = await sharp(buffer).metadata(); // might throw on a corrupt file
+} catch {
+  return reply.code(400).send({ error: "invalid image file" });
 }
 ```
 
@@ -234,7 +234,7 @@ The incoming HTTP request. Key properties:
 - `request.body` — parsed request body (JSON)
 - `request.params` — URL parameters (e.g. `/users/:id` → `request.params.id`)
 - `request.headers` — HTTP headers
-- `request.user` — set by `app.auth` after JWT verification
+- `request.user` — set by `app.auth` after a Better Auth session lookup
 
 ### `reply`
 Used to send the HTTP response back.
@@ -255,13 +255,27 @@ An array of functions Fastify runs before your handler. Used for auth checks, in
 
 ## Auth plugin (`plugins/auth.ts`)
 
-A Fastify plugin that wraps `fastify-jwt`. It:
-1. Reads the `Authorization: Bearer <token>` header
-2. Verifies the JWT signature
-3. Decodes the payload and puts it on `request.user`
+Mounts [Better Auth](https://www.better-auth.com/)'s own routes (`/api/auth/*` —
+sign-up, sign-in, sign-out, session lookup) and decorates `app.auth`, a
+`preHandler` any route can opt into:
+
+```ts
+app.decorate("auth", async (request, reply) => {
+  const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+  if (!session) return reply.code(401).send({ error: "unauthorized" });
+  request.user = { sub: session.user.id };
+});
+```
+
+Better Auth reads its own session cookie and looks the session up — no manual
+token verification code in this project at all. `request.user` is kept
+shaped like `{ sub: string }` on purpose, so every route can read the
+logged-in user's ID the same way regardless of how the session was verified.
 
 ### `payload.sub`
-`sub` is a standard JWT field meaning "subject" — in this project it holds the logged-in user's ID.
+Not a JWT field here (there's no JWT anymore) — just this project's own
+naming convention for "the logged-in user's database ID," kept from an
+earlier version of the auth system so route code didn't need to change.
 
 ```ts
 const payload = request.user as { sub?: string };
@@ -269,6 +283,9 @@ const payload = request.user as { sub?: string };
 ```
 
 Always check `if (!payload.sub)` before using it defensively.
+
+See [`auth-token-architecture.md`](auth-token-architecture.md) for the full
+picture, including the Socket.IO side.
 
 ---
 
@@ -339,10 +356,10 @@ Different from `??` — these check for any falsy value (`""`, `0`, `false`, `nu
 
 ```ts
 // || — use left side if truthy, otherwise right side
-const token = socket.handshake.auth?.token || someOtherToken;
+const avatarUrl = onlinePlayer?.avatarUrl || "/avatars/default.png";
 
 // && — only proceed if left side is truthy
-if (jwtApi && typeof jwtApi.verify === "function") { ... }
+if (currentPlayer && currentPlayer.socketId !== socket.id) { ... }
 ```
 
 Use `??` when you only want to fall back on `null`/`undefined` (not empty strings or 0).
@@ -352,17 +369,16 @@ Use `||` when any falsy value should trigger the fallback.
 Used to check what type a value actually is at runtime.
 
 ```ts
-typeof jwtApi.verify === "function"  // true if verify is a function
-typeof someVar === "string"          // true if it's a string
+typeof cardIndex !== "number"  // true if cardIndex isn't actually a number
+typeof someVar === "string"    // true if it's a string
 ```
 
 ### Regular expressions
 A pattern for matching/replacing text. Written between `/` `/`.
 
 ```ts
-"Bearer abc123".replace(/^Bearer\s+/i, "")
-// /^Bearer\s+/i means: starts with "Bearer" followed by whitespace, case-insensitive
-// result: "abc123"
+/^[a-zA-Z0-9\-_!?.]+$/.test(roomName)
+// only letters, numbers, and -_!?. are allowed in a room name
 ```
 
 ### `interface` — TypeScript object shape
@@ -442,9 +458,12 @@ io.use((socket, next) => {
 
 ```ts
 export function createAuthMiddleware(app: FastifyInstance) {
-  return async (socket: Socket, next: Next) => {
+  return async (socket: AppSocket, next: Next) => {
     // can use `app` here because of closure
-    const jwtApi = (app as any).jwt;
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(socket.handshake.headers),
+    });
+    if (!session) return next(new Error("unauthorized"));
     ...
   };
 }
