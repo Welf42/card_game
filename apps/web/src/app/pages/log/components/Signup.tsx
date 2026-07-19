@@ -17,9 +17,6 @@ export function Signup({
 
   const handleSubmit = async (values: Record<string, string>) => {
     await onSignup(values);
-    // console.log(
-    //   `signup submitted - Username:"${values.username}" password:"${values.password}"`,
-    // );
   };
 
   return (

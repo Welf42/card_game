@@ -34,11 +34,7 @@ export default function JoinCard({
     // One-shot: listen for room existence response
     socket.once("room_exists_response", ({ roomName, exists }) => {
       if (exists) {
-        // setIsJoining(false);
-        // setErrorMessage(null);
-        // navigate(`/game?room=${encodeURIComponent(roomName)}`);
         setTimeout(() => {
-          // console.log(`Room joined successfully: ${roomName}`);
           setIsJoining(false);
           setErrorMessage(null);
           navigate(`/game?room=${encodeURIComponent(roomName)}`);

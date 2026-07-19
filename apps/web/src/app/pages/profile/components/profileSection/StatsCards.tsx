@@ -2,7 +2,6 @@ import {
   PuzzlePieceIcon,
   TrophyIcon,
   UserGroupIcon,
-  GlobeAmericasIcon,
   SparklesIcon,
 } from "@heroicons/react/24/solid";
 
@@ -115,12 +114,18 @@ function Stats({
       bgColor: "bg-emerald-400",
       icon: SparklesIcon,
     },
-
+    {
+      label: "Win rate",
+      value: `${Math.round(winRate)}%`,
+      color: "text-sky-900",
+      bgColor: "bg-sky-400",
+      icon: PuzzlePieceIcon,
+    },
   ];
 
   return (
     <div className="w-full my-2 md:my-4 lg:my-6">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 md:gap-4 lg:gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 lg:gap-6">
         {cardStats.map(({ label, value, color, bgColor, icon: Icon }, idx) => (
           <div
             key={idx}

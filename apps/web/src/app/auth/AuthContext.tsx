@@ -74,13 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsAuthenticated(true);
       }
     } catch {
-      // console.log("👤 AUTHENTICATION: profile could not load due to user not being logged in or token session expiration");
+      // Expected when the user isn't logged in or their session expired
       setUser(null);
       setIsAuthenticated(false);
     }
   }, []);
 
-  // When fetchUser state changes the loadin state that we set to true when lo
   useEffect(() => {
     fetchUser().finally(() => setLoading(false));
   }, [fetchUser]);
@@ -89,22 +88,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isAuthenticated) {
       if (!socket.connected) {
-        socket.once("connect", () => {
-          // console.log(`👤 AUTHENTICATION: socket connected, ID: ${socket.id}`);
-        });
         socket.connect();
       }
     } else {
       if (socket.connected) {
         socket.disconnect();
-        // console.log("👤 AUTHENTICATION: socket disconnected");
       }
       setUser(null);
     }
   }, [isAuthenticated]);
 
   const login = async (email: string, password: string) => {
-    // console.log("🚪 LOGIN: sending request to backend");
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -114,10 +108,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const raw = await res.text();
     if (!res.ok) {
       const err = raw ? JSON.parse(raw) : null;
-      // console.log("🚪 LOGIN: failed with error ", err);
       throw new Error(err?.error ?? err?.message ?? "login failed");
     }
-    // console.log("🚪 LOGIN: success, cookie set");
     // Cookie is now set — fetch user to hydrate state
     await fetchUser();
   };
@@ -130,12 +122,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       credentials: "include",
       body: JSON.stringify({ email, password, username }),
     });
-    // console.log("📋 SIGNUP: status", res.status);
-    const signupRawText = await res.text(); 
-    // console.log("📋 SIGNUP: signupRawText body", signupRawText);
+    const signupRawText = await res.text();
     if (!res.ok) {
       const err = signupRawText ? JSON.parse(signupRawText) : null;
-      // console.log("📋 SIGNUP: error payload", err);
       throw new Error(err?.error ?? err?.message ?? "signup failed");
     }
     // Register succeeded, awaits login to set the cookie and fetches user
@@ -151,10 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore network errors; clear client state regardless
     }
-    // console.log("👋 LOGOUT: clearing auth state");
     setIsAuthenticated(false);
     setUser(null);
-    console.info("LOGOUT: success");
   };
 
   // Don't render children until initial auth check completes
@@ -173,6 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 // Hook that checks the authentication state
+// eslint-disable-next-line react-refresh/only-export-components -- context + accessor hook are meant to live together
 export function useAuthContext() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuthContext must be used inside AuthProvider");

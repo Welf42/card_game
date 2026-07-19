@@ -40,7 +40,6 @@ export const ProfileAvatar = ({
   const [files, setFiles] = useState<File[]>([]);
   const [avatar, setAvatar] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [error, setError] = useState<boolean>(false);
   // Tracks whether an upload is in progress — guards against duplicate submissions
   // and drives the loading spinner overlay
   const [isUploading, setIsUploading] = useState(false);
@@ -129,7 +128,6 @@ export const ProfileAvatar = ({
       // ── Reset FileUpload state so a subsequent selection of the same file
       //     still triggers onChange ──
       setFiles([]);
-      // console.log("New avatar URL:", data.avatarUrl);
 
       // ── Refresh the auth context's cached /api/users/me response so that
       //     other components (navbar, friends list, etc.) pick up the new URL
@@ -217,7 +215,6 @@ export const ProfileAvatar = ({
           disabled={isBusy}  // ── Block file selection while upload or delete is in flight
           onFileReject={(file, message) => {
             console.error(`File rejected: ${message}`, file);
-            setError(true);
             setErrorMessage(message);
             setFiles([]);
           }}

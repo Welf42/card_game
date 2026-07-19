@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { socket } from "@/socket/Socket";
 import cardBack from "@/assets/icons/uno_card_back.png";
@@ -30,9 +30,7 @@ export default function CreateCard({
     });
 
     socket.once("room_created", ({ roomName }: { roomName: string }) => {
-      // console.log(`1 Room created successfully: ${roomName}`);
       setTimeout(() => {
-        // console.log(`Room created successfully: ${roomName}`);
         setIsCreating(false);
         setErrorMessage(null);
         navigate(`/game?room=${encodeURIComponent(roomName)}`);

@@ -37,6 +37,7 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
   // Fetch fresh data every time the modal opens
   useEffect(() => {
     if (!open) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-open loading flag, not redundant with initial state
     setLoading(true);
     fetch("/api/users/leaderboard")
       .then(async (res) => {
@@ -55,10 +56,12 @@ export function LeaderboardModal({ open, onClose }: LeaderboardModalProps) {
   const totalPages = Math.max(1, Math.ceil(allData.length / PAGE_SIZE));
   const leaderboard = allData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Reset to page 1 when modal closes/reopens
-  useEffect(() => {
+  // Reset to page 1 when the modal closes, derived during render instead of an effect
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
     if (!open) setPage(1);
-  }, [open]);
+  }
 
   if (!open) return null;
 

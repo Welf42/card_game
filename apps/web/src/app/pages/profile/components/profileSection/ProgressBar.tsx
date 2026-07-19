@@ -10,10 +10,9 @@ export const ProgressBar = ({ wins, losses }: ProgressBarProps) => {
   const [winProgress, setWinProgress] = useState(0);
 
   useEffect(() => {
-    setWinProgress(0);
     const t = window.setTimeout(() => setWinProgress(winTarget), 40);
     return () => window.clearTimeout(t);
-  }, [wins, losses]);
+  }, [winTarget]);
 
   return (
     <div className=" ">

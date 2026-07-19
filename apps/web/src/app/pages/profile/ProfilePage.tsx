@@ -22,8 +22,8 @@ export default function ProfilePage() {
 
   // useEffect to fetch the user's game history only when we get the isAuthenticated state (which happens on every mount of the profile page) )
   useEffect(() => {
-    // console.log("isAuthenticated changed:", isAuthenticated);
     if (!isAuthenticated) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- clears stale history on logout, not redundant with initial state
       setHistory([]);
       return;
     }
@@ -71,7 +71,7 @@ export default function ProfilePage() {
           Logout
         </button>
       </div>
-      <ProfileSection user={user} stats={stats} onLogout={logout} />
+      <ProfileSection user={user} stats={stats} />
       <div className="grid grid-cols-1 gap-4 md:gap-6 lg:gap-8 lg:grid-cols-[1fr_2fr]">
           {/* switches view order between children */}
         <div className="order-2 lg:order-1 h-full">
