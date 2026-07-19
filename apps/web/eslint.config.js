@@ -22,10 +22,9 @@ export default defineConfig([
     },
   },
   {
-    // Vendored component primitives pulled in via the shadcn CLI (animate-ui, radix
-    // wrappers, etc). Not hand-written — don't enforce our own component/hook
-    // conventions on their internals.
-    files: ["src/shared/animate-ui/**", "src/shared/components/ui/**"],
+    // Vendored component primitives pulled in via the shadcn CLI. Not hand-written —
+    // don't enforce our own component/hook conventions on their internals.
+    files: ["src/shared/components/ui/**"],
     rules: {
       "react-refresh/only-export-components": "off",
       "react-hooks/static-components": "off",

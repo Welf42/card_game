@@ -17,7 +17,7 @@ import { useLogHandlers } from "./hooks/useLogHandlers";
 /* My components */
 import { Login } from "./components/LogIn";
 import { Signup } from "./components/Signup";
-import background from "@/assets/backgrounds/bg_center.jpg";
+import background from "@/assets/backgrounds/bg_center.png";
 /* Types */
 
 const cardVariants = {

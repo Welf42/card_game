@@ -8,7 +8,7 @@ import StartGameButton from "./components/StartGameButton";
 import PhaserGame from "@/gameCanvas/PhaserGame";
 import GamePageError from "./components/GamePageError";
 import RoomCode from "./components/RoomCode";
-import { ChatBubbleLeftIcon } from "@heroicons/react/24/solid";
+import { MessageSquare } from "lucide-react";
 import GameInterrupted from "./components/GameInterrupted";
 
 import ChatContainer from "./components/Chat/ChatContainer";
@@ -70,7 +70,7 @@ function GamePageContent({ roomName }: { roomName: string }) {
               onClick={() => setChatOpen(true)}
               className="lg:hidden flex items-center rounded-lg bg-rose-500 px-5 md:px-5 py-2  text-sm md:text-base font-semibold text-white shadow-md hover:bg-rose-400 transition mt-3 md:mt-4 truncate max-w-full"
             >
-              <ChatBubbleLeftIcon className="size-4 md:size-5 mr-2" />
+              <MessageSquare className="size-4 md:size-5 mr-2" />
               Chat
             </button>
             <StartGameButton
