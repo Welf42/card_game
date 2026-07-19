@@ -15,8 +15,8 @@ async function computeRankedUsers(prisma: PrismaClient): Promise<RankedUser[]> {
         gp."userId",
         CAST(COUNT(*) FILTER (WHERE gp.placement = 1) AS INT) AS wins,
         CAST(COUNT(*) AS INT) AS "totalGames"
-      FROM "GamePlayer" gp
-      JOIN "Game" g ON gp."gameId" = g.id
+      FROM "game_player" gp
+      JOIN "game" g ON gp."gameId" = g.id
       WHERE g.status = 'FINISHED'
       GROUP BY gp."userId"
     `;

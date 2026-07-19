@@ -1,13 +1,13 @@
 /*
-ABOUT: AuthContext manages authentication state via HttpOnly cookies (XSS-safe).
-On mount it checks /api/users/me — if the cookie is valid, the user is authenticated.
-login/signup set the cookie via the backend; logout clears it.
+ABOUT: AuthContext manages authentication state via Better Auth's session cookie
+(HttpOnly, XSS-safe). On mount it checks /api/users/me — if the cookie is valid,
+the user is authenticated.
 
 HOW:
 - Boot: fetch /api/users/me (cookie sent automatically).
-- login(): POST /api/auth/login → cookie set → fetch user.
-- signup(): POST /api/auth/register, then login().
-- logout(): POST /api/auth/logout → cookie cleared → disconnect socket → clear state.
+- login(): authClient.signIn.email() → cookie set by Better Auth → fetch user.
+- signup(): authClient.signUp.email() → cookie set (autoSignIn) → fetch user.
+- logout(): authClient.signOut() → cookie cleared → disconnect socket → clear state.
 
 WHAT:
 - user: User | null
@@ -26,6 +26,7 @@ import {
   type ReactNode,
 } from "react";
 import { socket } from "@/socket/Socket";
+import { authClient } from "./auth-client";
 
 type User = {
   id: string;
@@ -99,44 +100,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [isAuthenticated]);
 
   const login = async (email: string, password: string) => {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email, password }),
-    });
-    const raw = await res.text();
-    if (!res.ok) {
-      const err = raw ? JSON.parse(raw) : null;
-      throw new Error(err?.error ?? err?.message ?? "login failed");
-    }
+    const { error } = await authClient.signIn.email({ email, password });
+    if (error) throw new Error(error.message ?? "login failed");
     // Cookie is now set — fetch user to hydrate state
     await fetchUser();
   };
 
-  // signup first registers the user, then logs them in to set the cookie
+  // `name` here just satisfies Better Auth's required sign-up field — the
+  // backend's databaseHooks copies it into Profile.username once, at
+  // creation, and Profile.username is what the app actually reads from then
+  // on (see auth.ts). autoSignIn is enabled, so the session cookie is
+  // already set once this resolves.
   const signup = async (email: string, password: string, username: string) => {
-    const res = await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ email, password, username }),
-    });
-    const signupRawText = await res.text();
-    if (!res.ok) {
-      const err = signupRawText ? JSON.parse(signupRawText) : null;
-      throw new Error(err?.error ?? err?.message ?? "signup failed");
-    }
-    // Register succeeded, awaits login to set the cookie and fetches user
-    await login(email, password);
+    const { error } = await authClient.signUp.email({ email, password, name: username });
+    if (error) throw new Error(error.message ?? "signup failed");
+    await fetchUser();
   };
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
+      await authClient.signOut();
     } catch {
       // Ignore network errors; clear client state regardless
     }
