@@ -1,10 +1,11 @@
 import fp from "fastify-plugin";
 import jwt from "@fastify/jwt";
 import cookie from "@fastify/cookie";
+import type { FastifyRequest, FastifyReply } from "fastify";
 
 declare module "fastify" {
   interface FastifyInstance {
-    auth: (request: any, reply: any) => Promise<void>;
+    auth: (request: FastifyRequest, reply: FastifyReply) => Promise<void>;
   }
 }
 
@@ -23,10 +24,10 @@ export const authPlugin = fp(async (app) => {
     },
   });
 
-  app.decorate("auth", async (request: any, reply: any) => {
+  app.decorate("auth", async (request: FastifyRequest, reply: FastifyReply) => {
     try {
       await request.jwtVerify();
-    } catch (err) {
+    } catch {
       return reply.code(401).send({ error: "unauthorized" });
     }
   });

@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import Fastify from "fastify";
+import Fastify, { type FastifyError } from "fastify";
 
 import "./plugins/prisma"; // Load Prisma module augmentation
 import { prismaPlugin } from "./plugins/prisma";
@@ -11,24 +11,25 @@ import { userRoutes } from "./routes/users";
 import { profileRoutes } from "./routes/profiles";
 import { setupSocket } from "./socket/socket";
 import { gameManager } from "./gameManager";
+import { loggerOptions } from "./logger";
 import fastifyStatic from "@fastify/static";
 import path from "path";
 
 
 dotenv.config();
 
-const app = Fastify({ logger: false, trustProxy: true });
+const app = Fastify({ logger: loggerOptions, trustProxy: true });
 
-app.setErrorHandler((err, req, reply) => {
+app.setErrorHandler((err: FastifyError, req, reply) => {
   req.log.error(err);
-  if ((err as any).code === 'FST_ERR_VALIDATION') {
-    const v = (err as any).validation?.[0];
+  if (err.code === 'FST_ERR_VALIDATION') {
+    const v = err.validation?.[0];
     const field = v?.instancePath?.replace('/', '') || 'input';
     if (field === 'password' && v?.keyword === 'pattern')
       return reply.code(400).send({ error: 'password must be at least 8 characters and include uppercase, lowercase, and a number' });
     return reply.code(400).send({ error: `${field}: ${v?.message ?? 'invalid'}` });
   }
-  reply.code((err as any).statusCode || 500).send(err);
+  reply.code(err.statusCode || 500).send(err);
 });
 
 app.get("/api/health", async () => ({ ok: true }));

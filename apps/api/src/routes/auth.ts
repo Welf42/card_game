@@ -1,6 +1,7 @@
+import type { FastifyInstance } from "fastify";
 import * as AuthService from "../services/auth.service";
 
-export async function authRoutes(app: any) {
+export async function authRoutes(app: FastifyInstance) {
   app.post(
     "/register",
     {
@@ -24,7 +25,7 @@ export async function authRoutes(app: any) {
         },
       },
     },
-    async (request: any, reply: any) => {
+    async (request, reply) => {
       const body = request.body as { email: string; password: string; username: string };
 
       try {
@@ -64,7 +65,7 @@ export async function authRoutes(app: any) {
         },
       },
     },
-    async (request: any, reply: any) => {
+    async (request, reply) => {
       const body = request.body as { email: string; password: string };
 
       const result = await AuthService.loginUser(app, body);
@@ -86,7 +87,7 @@ export async function authRoutes(app: any) {
 
   app.post(
     "/logout",
-    async (_request: any, reply: any) => {
+    async (_request, reply) => {
       reply.clearCookie("token", { path: "/" }); // sets the token to an empty value to logout
       return reply.send({ ok: true });
     }

@@ -1,12 +1,12 @@
-import { Card } from "./Card.ts";
-import { Table } from "./Table.ts";
-import { Player } from "./Player.ts";
-import { msgResult } from "../gameManager/types.ts";
-import { randomInt } from "node:crypto";
+import { Card } from "./Card";
+import { Table } from "./Table";
+import { Player } from "./Player";
+import { msgResult } from "../gameManager/types";
+import { logger } from "../logger";
 
 export class GameMaster {
   playCard(table: Table, playerId: string, card: Card): msgResult {
-    let player = table.players.find((p) => p.id === playerId);
+    const player = table.players.find((p) => p.id === playerId);
     if (!player) {
       return {
         success: false,
@@ -14,9 +14,9 @@ export class GameMaster {
       };
     }
 
-    let res = this.validateMove(table, playerId, card);
+    const res = this.validateMove(table, playerId, card);
     if (!res.success) {
-      console.log(`Error: ${res.error}`);
+      logger.debug({ playerId, error: res.error }, "playCard rejected");
       return res;
     }
 
@@ -42,6 +42,7 @@ export class GameMaster {
     if (table.playerPlayed) return false;
 
     const player = table.players.find((p) => p.id === playerId);
+    if (!player) return false;
     if (!this.isPlayerTurn(table, playerId)) return false;
 
     if (table.pendingDraw == 0 && table.draw == 0) return false;
@@ -105,7 +106,7 @@ export class GameMaster {
       return { success: false, error: "You just played a card" };
     
     if (!this.isPlayerTurn(table, playerId)) {
-      console.log("validateMove: false, not your turn");
+      logger.debug({ playerId }, "validateMove rejected: not your turn");
       return { success: false, error: "Is not your turn" };
     }
     if (!this.pendingCards(table, card))

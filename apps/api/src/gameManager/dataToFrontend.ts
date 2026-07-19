@@ -38,7 +38,7 @@ export function getGameCanvasRoom(room: Room, observerPlayerId: string): GameCan
     players: gameCanvasPlayers,
     game: room.game ? {
       currentPlayerId: room.game.table.players[room.game.table.turnIndex]?.id || "",
-      discardTopCard: room.game.table.discardPile?.[room.game.table.discardPile.length - 1] || null,
+      discardTopCard: room.game.table.discardPile.at(-1) ?? null,
       drawPileCount: room.game.table.drawPile.length || 0,
       currentColor: room.game.table.currentColor || "",
     } : undefined

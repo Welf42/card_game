@@ -68,12 +68,12 @@ export type GameCanvasRoom = {
 
 export type RoomResult =
   | { success: true; room: Room }
-  | { success: false; roomId: string, error: string | undefined};
+  | { success: false; roomId?: string, error: string | undefined};
 
 
-export type RoomIdResult = 
+export type RoomIdResult =
   | { success: true; roomId: string }
-  | { success: false; roomId: string, error: string | undefined};
+  | { success: false; roomId?: string, error: string | undefined};
 
 
 export type msgResult =

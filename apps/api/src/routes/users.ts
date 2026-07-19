@@ -1,3 +1,6 @@
+import type { FastifyInstance } from "fastify";
+import type { PrismaClient } from "@prisma/client";
+
 type RankedUser = {
   userId: string;
   wins: number;
@@ -5,7 +8,7 @@ type RankedUser = {
   rank: number; // sequential rank — every player who has played is ranked
 };
 
-async function computeRankedUsers(prisma: any): Promise<RankedUser[]> {
+async function computeRankedUsers(prisma: PrismaClient): Promise<RankedUser[]> {
   const rows: { userId: string; wins: number; totalGames: number }[] =
     await prisma.$queryRaw`
       SELECT
@@ -61,7 +64,7 @@ async function computeRankedUsers(prisma: any): Promise<RankedUser[]> {
   return ranked;
 }
 
-export async function userRoutes(app: any) {
+export async function userRoutes(app: FastifyInstance) {
   app.get("/", async () => {
     const users = await app.prisma.user.findMany({
       select: {
@@ -97,7 +100,7 @@ export async function userRoutes(app: any) {
     return { data };
   });
 
-  app.get("/me", { preHandler: [app.auth] }, async (request: any, reply: any) => {
+  app.get("/me", { preHandler: [app.auth] }, async (request, reply) => {
     const payload = request.user as { sub?: string };
     if (!payload.sub) return reply.code(401).send({ error: "unauthorized" });
 
@@ -120,7 +123,7 @@ export async function userRoutes(app: any) {
     return { user: { ...me, stats } };
   });
 
-  app.get("/me/history", { preHandler: [app.auth] }, async (request: any, reply: any) => {
+  app.get("/me/history", { preHandler: [app.auth] }, async (request, reply) => {
     const payload = request.user as { sub?: string };
     if (!payload.sub) return reply.code(401).send({ error: "unauthorized" });
 
@@ -142,12 +145,12 @@ export async function userRoutes(app: any) {
       },
     });
 
-    const history = games.map((game: any) => {
-      const me = game.players.find((p: any) => p.userId === payload.sub);
+    const history = games.map((game) => {
+      const me = game.players.find((p) => p.userId === payload.sub);
       const result = me?.placement === 1 ? "win" : "loss";
       const opponents = game.players
-        .filter((p: any) => p.userId !== payload.sub)
-        .map((p: any) => ({
+        .filter((p) => p.userId !== payload.sub)
+        .map((p) => ({
           id: p.userId,
           username: p.user.profile?.username ?? "Player",
           avatar: p.user.profile?.avatarUrl ?? "",
@@ -165,7 +168,7 @@ export async function userRoutes(app: any) {
     return { history };
   });
 
-  app.get("/:id", { preHandler: [app.auth] }, async (request: any, reply: any) => {
+  app.get("/:id", { preHandler: [app.auth] }, async (request, reply) => {
     const { id } = request.params as { id: string };
 
     const user = await app.prisma.user.findFirst({

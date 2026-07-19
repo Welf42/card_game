@@ -11,16 +11,16 @@
 /* ************************************************************************** */
 
 import { Socket } from "socket.io";
+import { FastifyInstance } from "fastify";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 import { systemChatMsg } from ".";
 import { ChatMsgType } from "../../gameManager/chatEvents";
-import { getRoomById } from "../../gameManager/gameManager";
-import { Player } from "../../../src/gameManager/types";
 
 // --- Room Events ---
 
 export function registerRoomHandlers(
+  app: FastifyInstance,
   socket: Socket,
   broadcastGameCanvas: (roomId: string) => void,
   broadcastGamePage: (roomId: string) => void,
@@ -30,22 +30,12 @@ export function registerRoomHandlers(
     const { playerId, userName } = getIdentity(socket);
     const res = gameManager.createRoom(roomName, playerId);
     if (!res.success) {
-      console.log("[room:create_room] failed", {
-        playerId,
-        username: userName,
-        roomName: roomName,
-        error: res.error,
-      });
+      app.log.warn({ playerId, username: userName, roomName, error: res.error }, "[room:create_room] failed");
       return socket.emit("error", { message: res.error });
     }
     const newRoom = res.room;
     socket.emit("room_created", { roomName: newRoom.name });
-    console.log("[room:create_room] created", {
-      playerId,
-      username: userName,
-      roomId: newRoom.id,
-      roomName: newRoom.name,
-    });
+    app.log.info({ playerId, username: userName, roomId: newRoom.id, roomName: newRoom.name }, "[room:create_room] created");
   });
 
   // Join an existing room
@@ -53,14 +43,8 @@ export function registerRoomHandlers(
     const { playerId, userName } = getIdentity(socket);
     const res = gameManager.joinRoom(roomName, playerId);
     if (!res.success) {
-      console.log("[room:join_room] failed", {
-        playerId,
-        username: userName,
-        socketId: socket.id,
-        roomName,
-        error: res.error,
-      });
-      if (res.error === "Player already in room (Dropped)") {
+      app.log.warn({ playerId, username: userName, socketId: socket.id, roomName, error: res.error }, "[room:join_room] failed");
+      if (res.error === "Player already in room (Dropped)" && res.roomId) {
         const roomId = res.roomId;
         systemChatMsg(playerId, roomId, socket, ChatMsgType.DROP_ROOM_BACK);
         broadcastGamePage(roomId);
@@ -69,19 +53,13 @@ export function registerRoomHandlers(
       return;
     }
     const roomId = res.room.id;
-    socket.join(roomId);
+    void socket.join(roomId);
     gameManager.cancelDropTimer(playerId); // Cancel room-page drop timer if player rejoined in time
     socket.emit("room_joined", { roomName });
     systemChatMsg(playerId, roomId, socket, ChatMsgType.JOIN_ROOM);
     socket.emit("chatHistory", res.room.chatHistory); // Send chat history to player when they join the room
     broadcastGamePage(roomId);
-    console.log("[room:join_room] success", {
-      playerId,
-      username: userName,
-      socketId: socket.id,
-      roomId,
-      roomName,
-    });
+    app.log.info({ playerId, username: userName, socketId: socket.id, roomId, roomName }, "[room:join_room] success");
   });
 
   // Leave room
@@ -89,66 +67,39 @@ export function registerRoomHandlers(
     const { playerId, userName } = getIdentity(socket);
     const res = gameManager.leaveRoom(playerId);
     if (!res.success) {
-      console.log("[room:leave_room] failed", {
-        playerId,
-        username: userName,
-        error: res.error,
-      });
+      app.log.warn({ playerId, username: userName, error: res.error }, "[room:leave_room] failed");
       socket.emit("error", { message: res.error });
       return;
     }
     gameManager.cancelDropTimer(playerId); // Clear any pending drop timer since they're intentionally leaving
-    console.log("[room:user_dropped] timer cancelled for", playerId);
     systemChatMsg(playerId, res.roomId, socket, ChatMsgType.LEFT_ROOM);
-    socket.leave(res.roomId);
+    void socket.leave(res.roomId);
     gameManager.playerLeft(res.roomId, playerId);
     broadcastGameCanvas(res.roomId);
     broadcastGamePage(res.roomId);
 
-    console.log("[room:leave_room] success", {
-      playerId,
-      username: userName,
-      roomId: res.roomId,
-    });
+    app.log.info({ playerId, username: userName, roomId: res.roomId }, "[room:leave_room] success");
     checkLonelyPlayer(res.roomId); // check if only 1 player left in the room after a player left
   });
 
   // When a player leaves the room web page informally, start a drop timer
   socket.on("user_dropped", () => {
     const { playerId, userName } = getIdentity(socket);
-    console.log("[room:user_dropped] will start 30s drop timer", {
-      username: userName,
-      socketId: socket.id,
-    });
     const roomId = gameManager.getPlayerRoomId(playerId);
     if (!roomId) {
-      console.log(
-        "[room:user_dropped] fail to start 30s timer: player not in any room",
-        { username: userName },
-      );
+      app.log.info({ username: userName }, "[room:user_dropped] player not in any room, skipping drop timer");
       return;
     }
-    const room = gameManager.getRoomById(roomId);
-    if (room) {
-      console.log("[room:user_dropped] player dropped from room", {
-        username: userName,
-        roomId,
-        socketId: socket.id,
-      });
-    }
+    app.log.info({ username: userName, socketId: socket.id, roomId }, "[room:user_dropped] starting 30s drop timer");
     gameManager.startDropTimer(playerId, ({ roomId }) => { // will run only after drop timer expires:
       const currentPlayer = gameManager.getOnlinePlayer(playerId);
       if (currentPlayer?.socketId) {
-        console.log("emitign leave_room to currentPlayer.socketId", currentPlayer.socketId);
         socket.nsp.to(currentPlayer.socketId).emit("leave_room");
       }
-      socket.leave(roomId);
+      void socket.leave(roomId);
       gameManager.playerLeft(roomId, playerId);
       systemChatMsg(playerId, roomId, socket, ChatMsgType.LEFT_ROOM);
-      console.log(
-        "[room:user_dropped] timer expired, player removed from room",
-        { userName, roomId },
-      );
+      app.log.info({ username: userName, roomId }, "[room:user_dropped] timer expired, player removed from room");
       broadcastGamePage(roomId); // update GamePage when player leaves the room after end of drop timer
       broadcastGameCanvas(roomId); // update GameCanvas when player leaves the room after end of drop timer
       checkLonelyPlayer(roomId); // check if only 1 player left in the room after a player dropped
@@ -162,9 +113,7 @@ export function registerRoomHandlers(
   // Emits "lonely_player" if only 1 player is left in the room.
   function checkLonelyPlayer(roomId: string) {
     if (gameManager.isLonelyPlayer(roomId)) {
-      console.log(
-        `[room:check_lonely_player] Room ${roomId} has only 1 player left.`,
-      );
+      app.log.info({ roomId }, "[room:check_lonely_player] room has only 1 player left");
       socket.nsp.to(roomId).emit("lonely_player");
     }
   }

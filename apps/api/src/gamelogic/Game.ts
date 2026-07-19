@@ -70,7 +70,7 @@ export class Game {
   }
 
   public playCard(playerId: string, card: Card): msgResult {
-    let res = this.gameMaster.playCard(this.table, playerId, card);
+    const res = this.gameMaster.playCard(this.table, playerId, card);
     return res
   }
 

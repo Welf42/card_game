@@ -15,6 +15,14 @@
 import { Socket } from "socket.io";
 import { FastifyInstance } from "fastify";
 
+declare module "socket.io" {
+  interface Socket {
+    userId: string;
+    userName: string;
+    avatarUrl: string;
+  }
+}
+
 type JwtPayload = { sub?: string };
 type Next = (err?: Error) => void;
 
@@ -36,26 +44,26 @@ function parseCookies(cookieHeader: string): Record<string, string> {
 
 export function createAuthMiddleware(app: FastifyInstance) {
   return async (socket: Socket, next: Next) => {
-    const cookieHeader = socket.handshake.headers.cookie as string | undefined;
+    const cookieHeader = socket.handshake.headers.cookie;
     const cookies = cookieHeader ? parseCookies(cookieHeader) : {};
 
     // token can come from either the cookie, the socket handshake auth, or the authorization header
-    const token =
-      cookies.token || 
-      socket.handshake.auth?.token ||
+    const authToken: unknown = socket.handshake.auth?.token;
+    const token: string =
+      cookies.token ||
+      (typeof authToken === "string" ? authToken : "") ||
       (socket.handshake.headers.authorization || "").replace(/^Bearer\s+/i, "");
 
     if (!token) return next(new Error("unauthorized"));
 
-    const jwtApi = (app as any).jwt;
-    if (!jwtApi || typeof jwtApi.verify !== "function") {
+    if (!app.jwt || typeof app.jwt.verify !== "function") {
       app.log.error("JWT plugin not available on app");
       return next(new Error("unauthorized"));
     }
 
     let payload: JwtPayload;
     try {
-      payload = jwtApi.verify(token) as JwtPayload;
+      payload = app.jwt.verify(token);
     } catch {
       return next(new Error("unauthorized"));
     }
@@ -71,10 +79,10 @@ export function createAuthMiddleware(app: FastifyInstance) {
 
       if (!profile) return next(new Error("unauthorized"));
 
-      (socket as any).userId = payload.sub;
-      (socket as any).userName = profile.username;
-      (socket as any).avatarUrl = profile.avatarUrl;
-      socket.join(`user:${payload.sub}`);
+      socket.userId = payload.sub;
+      socket.userName = profile.username;
+      socket.avatarUrl = profile.avatarUrl ?? "/avatars/default.png";
+      void socket.join(`user:${payload.sub}`);
 
       return next();
     } catch (err) {

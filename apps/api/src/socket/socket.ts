@@ -17,6 +17,12 @@ import { createAuthMiddleware } from "./middleware/auth";
 import { gameManager } from "../gameManager";
 import { Player } from "../gameManager/types";
 
+declare module "fastify" {
+  interface FastifyInstance {
+    io: SocketIOServer;
+  }
+}
+
 export function setupSocket(app: FastifyInstance) {
   const io = new SocketIOServer(app.server, {
     path: "/socket.io",
@@ -25,23 +31,23 @@ export function setupSocket(app: FastifyInstance) {
   app.decorate("io", io);
 
   // --- Use JWT auth middleware ---
+  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- socket.io supports async middleware at runtime; .use()'s types just expect a void return
   io.use(createAuthMiddleware(app));
   
   io.on("connection", (socket) => {
-    const playerId = (socket as any).userId as string;
-    const userName = (socket as any).userName as string;
-    const avatarUrl = (socket as any).avatarUrl as string;
-    console.log(`[Socket] ${userName} connected. socketId: ${socket.id}`);
+    const playerId = socket.userId;
+    const userName = socket.userName;
+    const avatarUrl = socket.avatarUrl;
+    app.log.info({ userName, socketId: socket.id }, "[Socket] connected");
 
     // Add player to online players list (or update socketId if already exists)
     const existingPlayer = gameManager.getOnlinePlayer(playerId);
     if (existingPlayer) {
-      console.log(`[online players] ${userName} is already online, updating socketId to ${socket.id}`);
+      app.log.info({ userName, socketId: socket.id }, "[online players] already online, updating socketId");
       existingPlayer.socketId = socket.id;
       existingPlayer.avatarUrl = avatarUrl; // update avatar in case it changed
-      const roomId = gameManager.getPlayerRoomId(playerId);
     } else {
-        console.log(`[online players] New player: ${userName}`);
+        app.log.info({ userName }, "[online players] new player");
         const newPlayer: Player = { playerId, socketId: socket.id, userName, avatarUrl };
         gameManager.addPlayerToOnlinePlayers(newPlayer);
     }

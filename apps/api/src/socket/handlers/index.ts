@@ -20,6 +20,7 @@ import { registerGameHandlers } from "./game.handlers";
 import { registerConnectionHandlers } from "./connection.handlers";
 import { ChatMsgType } from "../../gameManager/chatEvents";
 import { SYSTEM_SENDER_NAME } from "../../gameManager/types";
+import { logger } from "../../logger";
 
 
 export function registerSocketHandlers(
@@ -49,7 +50,7 @@ export function registerSocketHandlers(
 
   // Register related event handlers
   registerConnectionHandlers(app, socket, broadcastGameCanvas);
-  registerRoomHandlers(socket, broadcastGameCanvas, broadcastGamePage);
+  registerRoomHandlers(app, socket, broadcastGameCanvas, broadcastGamePage);
   registerGameHandlers(app, socket, broadcastGameCanvas, broadcastGamePage);
 
 
@@ -64,7 +65,7 @@ export function registerSocketHandlers(
 
   // Emits an object of the current room state (or null) on request
   socket.on("room_info_request", () => {
-    const { playerId, userName } = getIdentity(socket);
+    const { playerId } = getIdentity(socket);
     const roomId = gameManager.getPlayerRoomId(playerId);
     let frontedRoomInfo = null;
     if (roomId)
@@ -83,20 +84,15 @@ export function registerSocketHandlers(
   });
 
   // ---> Msg Events ---
-  socket.on("send_msg", ({ msg }) => {
+  socket.on("send_msg", ({ msg }: { msg: string }) => {
     const { playerId, userName } = getIdentity(socket);
     const res = gameManager.prepareChatMsg(playerId, msg);
     if (!res.success) {
-      console.log("[send_msg] failed", {
-      playerId,
-      username: userName,
-      msg,
-      error: res.error,
-    });
+      app.log.warn({ playerId, username: userName, msg, error: res.error }, "[send_msg] failed");
       socket.emit("error", { message: res.error });
       return;
     }
-    console.log("[send_msg] Broadcasting message to room:", res.roomId);
+    app.log.info({ roomId: res.roomId }, "[send_msg] broadcasting message to room");
     const onlinePlayer = gameManager.getOnlinePlayer(playerId);
     const avatarUrl = onlinePlayer?.avatarUrl ?? "/avatars/default.png";
     socket.nsp.to(res.roomId).emit("chat_message", { msg, senderId: userName, avatarUrl });
@@ -116,7 +112,7 @@ export function registerSocketHandlers(
 export function systemChatMsg(playerId: string, roomId: string, socket: Socket,msgType: ChatMsgType) {
   const res = gameManager.prepareStrChatMsg(playerId, roomId, msgType);
   if (!res.success) {
-    console.error(`Failed to send system message: ${res.error}`);
+    logger.error({ roomId, msgType, error: res.error }, "failed to send system message");
     return;
   }
   if (roomId) {

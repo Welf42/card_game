@@ -1,9 +1,10 @@
 import bcrypt from "bcrypt";
+import type { FastifyInstance } from "fastify";
 
 type RegisterInput = { email: string; password: string; username: string };
 type LoginInput = { email: string; password: string };
 
-export async function registerUser(app: any, input: RegisterInput) {
+export async function registerUser(app: FastifyInstance, input: RegisterInput) {
   const existingEmail = await app.prisma.user.findUnique({ where: { email: input.email } });
   if (existingEmail) return { ok: false as const, error: "email_in_use" as const };
 
@@ -24,7 +25,7 @@ export async function registerUser(app: any, input: RegisterInput) {
   return { ok: true as const, user };
 }
 
-export async function loginUser(app: any, input: LoginInput) {
+export async function loginUser(app: FastifyInstance, input: LoginInput) {
   const user = await app.prisma.user.findUnique({
     where: { email: input.email },
     select: { id: true, passwordHash: true },

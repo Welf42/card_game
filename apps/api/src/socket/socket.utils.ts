@@ -14,9 +14,9 @@ import { Socket } from "socket.io";
 
 export function getIdentity(socket: Socket) {
   return {
-    playerId: (socket as any).userId,
+    playerId: socket.userId,
     socketId: socket.id,
-    userName: (socket as any).userName,
+    userName: socket.userName,
   };
 }
 
