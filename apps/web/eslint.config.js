@@ -21,5 +21,16 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Vendored component primitives pulled in via the shadcn CLI. Not hand-written —
+    // don't enforce our own component/hook conventions on their internals.
+    files: ["src/shared/components/ui/**"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+      "react-hooks/static-components": "off",
+      "react-hooks/refs": "off",
+      "react-hooks/immutability": "off",
+    },
+  },
   eslintConfigPrettier,
 ]);

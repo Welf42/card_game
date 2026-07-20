@@ -11,10 +11,15 @@ https://reactrouter.com/start/data/navigating
 
 */
 
+import { lazy, Suspense } from "react";
 import { createBrowserRouter, RouterProvider, Navigate } from "react-router";
 import HomePage from "../pages/home/HomePage.tsx"; // renders LogPage or ProfilePage based on auth
-import GamePage from "../pages/game/GamePage";
 import { AuthGuard } from "../auth/AuthGuard.tsx"; // guard wrapper
+
+// Lazy-loaded: pulls in Phaser (the game engine), which is only ever needed
+// once a game actually starts — keeping it out of the initial bundle that
+// login/profile pages have to download.
+const GamePage = lazy(() => import("../pages/game/GamePage"));
 
 const router = createBrowserRouter([
   {
@@ -25,7 +30,9 @@ const router = createBrowserRouter([
     path: "/game",
     element: (
       <AuthGuard>  {/* Guard wrapped around page components that need to show only if logged in */}
-        <GamePage />
+        <Suspense fallback={null}>
+          <GamePage />
+        </Suspense>
       </AuthGuard>
     ),
   },

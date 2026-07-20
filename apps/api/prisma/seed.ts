@@ -1,5 +1,9 @@
+// First import: src/auth.ts reads BETTER_AUTH_SECRET at module-evaluation time.
+import "dotenv/config";
+
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcrypt";
+import { APIError } from "better-auth";
+import { auth } from "../src/auth";
 
 const prisma = new PrismaClient();
 
@@ -221,23 +225,39 @@ async function main() {
   }
 
   // --- Users ---
+  // Created through Better Auth's own sign-up API (not a direct Prisma insert)
+  // so the password ends up hashed and stored exactly how a real sign-up would
+  // store it (Account.password, not a User.passwordHash column).
+  //
+  // Resumable on purpose: the gameCount>0 check above only skips a *fully*
+  // seeded DB. If a previous run got partway through this loop and crashed
+  // (or `db-seed` gets re-run before any games exist yet), some users would
+  // already exist here — signUpEmail throws USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL
+  // in that case, so fall back to looking the existing user up by email
+  // instead of aborting the whole seed.
   const userIds: Record<string, string> = {};
 
   for (const u of USERS) {
-    const passwordHash = await bcrypt.hash(u.password, 10);
-    const user = await prisma.user.upsert({
-      where: { email: u.email },
-      update: { passwordHash },
-      create: {
-        email: u.email,
-        passwordHash,
-        profile: {
-          create: { username: u.username, avatarUrl: u.avatarUrl },
-        },
-      },
-      select: { id: true },
+    let userId: string;
+    try {
+      const { user } = await auth.api.signUpEmail({
+        body: { email: u.email, password: u.password, name: u.username },
+      });
+      userId = user.id;
+    } catch (err) {
+      if (err instanceof APIError && err.body?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL") {
+        const existing = await prisma.user.findUniqueOrThrow({ where: { email: u.email } });
+        userId = existing.id;
+      } else {
+        throw err;
+      }
+    }
+    await prisma.profile.upsert({
+      where: { userId },
+      update: { username: u.username, avatarUrl: u.avatarUrl },
+      create: { userId, username: u.username, avatarUrl: u.avatarUrl },
     });
-    userIds[u.username] = user.id;
+    userIds[u.username] = userId;
     console.log(`Seeded user: ${u.username}`);
   }
 

@@ -17,11 +17,12 @@ import {
   RoomIdResult,
   MIN_PLAYERS_TO_START,
   msgLeftRoom,
-  msgResult,
 } from "./types";
 import { Game as GameInstance } from "../gamelogic/Game";
 import { Card } from "../gamelogic/Card";
 import { Player as GamePlayer } from "../gamelogic/Player";
+import { logger } from "../logger";
+import type { SelectableColor } from "@shared/card";
 
 type Event = { color: boolean; uno: boolean; finish: boolean };
 
@@ -33,7 +34,6 @@ export function playCard(playerId: string, cardIndex: number): RoomIdResult {
   if (!roomId)
     return {
       success: false,
-      roomId: "undefined",
       error: "Player is not in room",
     };
   const room = gm.getRoomById(roomId);
@@ -67,7 +67,6 @@ export function drawCard(playerId: string): RoomIdResult {
   if (!roomId)
     return {
       success: false,
-      roomId: "undefined",
       error: "Player is not in room",
     };
   const room = gm.getRoomById(roomId);
@@ -87,19 +86,18 @@ export function drawCard(playerId: string): RoomIdResult {
 // Select color for wild card
 export function selectWildColor(
   playerId: string,
-  color: "red" | "blue" | "green" | "yellow",
+  color: SelectableColor,
 ): RoomIdResult {
   const roomId = gm.getPlayerRoomId(playerId);
   if (!roomId)
     return {
       success: false,
-      roomId: "undefined",
       error: "Player is not in room",
     };
   const room = gm.getRoomById(roomId);
   if (!room || room.state !== "playing" || !room.game)
     return { success: false, roomId: roomId, error: "No active game found" };
-  console.log(`Color recived: ${color}`);
+  logger.debug({ roomId, color }, "wild color selected");
   room.game.table.changeColor(color);
   room.game.passTurn(playerId);
   return { success: true, roomId: roomId };
@@ -126,7 +124,6 @@ export function startGameButton(playerId: string): RoomResult {
   if (!roomId)
     return {
       success: false,
-      roomId: "undefined",
       error: "Player is not in a room",
     };
   const room = gm.getRoomById(roomId);
@@ -148,9 +145,6 @@ export function endGame(roomId: string) {
   const room = gm.getRoomById(roomId);
   if (!room || !room.game)
     return { success: false, roomId: roomId, error: "Room or game not found" };
-  if (room.gameDbId === "undefined") {
-    return { success: false, roomId: roomId, error: "Game DB ID is undefined" };
-  }
   room.state = "finished";
   const winner = findWinner(room);
   if (winner)
@@ -215,7 +209,6 @@ export function passTurnButton(playerId: string): RoomIdResult {
   if (!roomId)
     return {
       success: false,
-      roomId: "undefined",
       error: "Player is not in room",
     };
   const room = gm.getRoomById(roomId);

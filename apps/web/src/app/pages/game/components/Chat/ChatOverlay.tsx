@@ -1,5 +1,5 @@
 
-import { ChatBubbleLeftIcon, XMarkIcon } from "@heroicons/react/24/solid";
+import { X } from "lucide-react";
 import Chat from "./Chat";
 
 export default function ChatOverlay({
@@ -21,7 +21,7 @@ export default function ChatOverlay({
           className="absolute top-3 md:top-4 right-3 md:right-4 z-10 rounded-full bg-red-500 p-2 md:p-3 text-white shadow-lg hover:bg-red-400 transition"
           aria-label="Close chat"
         >
-          <XMarkIcon className="size-5 md:size-6" />
+          <X className="size-5 md:size-6" />
         </button>
         <Chat />
       </div>

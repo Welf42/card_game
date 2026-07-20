@@ -10,6 +10,12 @@
 /*                                                                            */
 /* ************************************************************************** */
 
+import type { GameState } from "@shared/room";
+import type { ChatMessage } from "@shared/chat";
+import { Game } from "../gamelogic/Game";
+
+export type { GameState };
+
 export const MAX_PLAYERS_PER_ROOM = 4;
 export const MIN_PLAYERS_TO_START = 2;
 export const MAX_ROOM_NAME_LENGTH = 20;
@@ -26,54 +32,24 @@ export type Player = {
   avatarUrl: string;     // the avatar of the player to show in the chat
 };
 
-export type GameState = "waiting" | "playing" | "finished";
-
-
-import { Game } from "../gamelogic/Game";
-
 export type Room = {
   id: string;
   name: string;
   players: Player[];
   state: GameState;
-  chatHistory: Array<{ username: string; msg: string; avatarUrl: string }>;
+  chatHistory: ChatMessage[];
   gameDbId?: string;
   game?: Game;
 };
 
-// What the frontend sees for "other" players
-export type GameCanvasPlayer = {
-  id: string;
-  userName: string;
-  isTheObserver: boolean;
-  cardCount: number;
-  cards?: { color: string; value: string | number }[];
-};
-
-// What the frontend sees for a Room
-export type GameCanvasRoom = {
-  id: string;
-  name: string;
-  state: GameState;
-  current_turn: string;
-  cardsToDraw: number;
-  players: GameCanvasPlayer[];
-  game?: {
-    currentPlayerId: string;
-    discardTopCard: { color: string; value: string | number } | null;
-    drawPileCount: number;
-    currentColor: string | undefined;
-  };
-};
-
 export type RoomResult =
   | { success: true; room: Room }
-  | { success: false; roomId: string, error: string | undefined};
+  | { success: false; roomId?: string, error: string | undefined};
 
 
-export type RoomIdResult = 
+export type RoomIdResult =
   | { success: true; roomId: string }
-  | { success: false; roomId: string, error: string | undefined};
+  | { success: false; roomId?: string, error: string | undefined};
 
 
 export type msgResult =

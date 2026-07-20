@@ -1,14 +1,11 @@
-import type { PlayerListItem } from "../hooks/useGamePage";
+import type { PlayerListItem, GameOverState } from "../hooks/useGamePage";
 import { useRef, useState, useEffect } from "react";
-import { ClockIcon } from "@heroicons/react/24/solid";
+import { Clock } from "lucide-react";
 
 type PlayerListProps = {
   playerList: PlayerListItem[];
   clientUsername?: string;
-  gameOver?: {
-    reason: "finished" | "lonely";
-    winnerId?: string;
-  } | null;
+  gameOver?: GameOverState;
 };
 
 function PlayerStatus({
@@ -19,7 +16,7 @@ function PlayerStatus({
 }: {
   dropped: boolean;
   isPlayerTurn: boolean;
-  gameOver?: { reason: "finished" | "lonely"; winnerId?: string } | null;
+  gameOver?: GameOverState;
   playerId: string;
 }) {
   return (
@@ -32,7 +29,7 @@ function PlayerStatus({
       {dropped && (
         <>
           <span className="flex items-center justify-center gap-0.5 text-[11px] lg:text-xs 2xl:text-sm font-medium text-slate-500">
-            <ClockIcon className="size-2 lg:size-2.5 2xl:size-3" />
+            <Clock className="size-2 lg:size-2.5 2xl:size-3" />
             Dropped
           </span>
         </>
@@ -58,9 +55,9 @@ function PlayerItem({
 }: {
   player: PlayerListItem;
   clientUsername?: string;
-  gameOver?: { reason: "finished" | "lonely"; winnerId?: string } | null;
+  gameOver?: GameOverState;
 }) {
-  const cacheBuster = useRef(Date.now()); // cache buster to force reload the avatar image when the src changes
+  const [cacheBuster] = useState(() => Date.now()); // forces the avatar image to reload when the src changes
   const isYou = player.userName === clientUsername;
 
   return (
@@ -85,7 +82,7 @@ function PlayerItem({
       </p>
       {/* avatar */}
       <img
-        src={`${player.avatarUrl}?t=${cacheBuster.current}`} // add cache buster to force reload the image when the src changes
+        src={`${player.avatarUrl}?t=${cacheBuster}`} // cache buster forces the image to reload when the src changes
         alt={player.userName}
         className={`h-6 lg:h-8 2xl:h-12 w-6 lg:w-8 2xl:w-12 max-w-full shrink-0 rounded-full object-cover ${
           player.dropped ? "grayscale opacity-50" : ""
@@ -96,24 +93,10 @@ function PlayerItem({
             e,
           );
           (e.target as HTMLImageElement).src = "/avatars/default.png";
-
-          // console.log(
-          //   `Avatar URL for ${player.userName}: ${player.avatarUrl}, defaulting to /avatars/default.png`,
-          // );
-          // Jess to Inbar -> This is not a bug that the frontend has to handle, it is caused because
-          // the backend is incorrectly returning a default avatar string while it should return `null`
-          // when a player has no custom avatar.
-          // The API should ONLY report if data exists; by handling a default_avatar, it tricks the fronend into
-          // thinking that the player has a custom avatar and because of this the frontend UI logic breaks,
-          // and we are forced to cover this up in a dirty fix (i commented it out because not happy with this)
-
-          // const img = e.currentTarget;
-          // console.log("Failed URL:", img.src);
-          // if (img.src.includes("/avatars/default.png")) {
-          //   console.log("Default avatar missing too, aborting.");
-          //   return;
-          // }
-          // img.src = "/avatars/default.png";
+          // Backend bug: when a player has no custom avatar it should return `null`,
+          // but it returns a default-avatar string instead, so the frontend can't tell
+          // the difference and falls back to this onError handler. Should be fixed
+          // API-side; this is a workaround, not the real fix.
         }}
       />
       <PlayerStatus
@@ -128,12 +111,12 @@ function PlayerItem({
 
 // Leaving player with red fade-out animation
 function LeavingPlayerItem({ player }: { player: PlayerListItem }) {
-  const cacheBuster = useRef(Date.now());
+  const [cacheBuster] = useState(() => Date.now());
 
   return (
     <div className="flex w-14 lg:w-18 2xl:w-28 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl border-2 border-red-300 bg-red-100 p-1 lg:p-2 shadow-md animate-[fadeOut_1.5s_ease-out_forwards]">
       <img
-        src={`${player.avatarUrl}?t=${cacheBuster.current}`}
+        src={`${player.avatarUrl}?t=${cacheBuster}`}
         alt={player.userName}
         className="h-6 lg:h-8 2xl:h-12 w-6 lg:w-8 2xl:w-12 max-w-full shrink-0 rounded-full object-cover grayscale opacity-50"
         onError={(e) => {
@@ -185,20 +168,13 @@ export default function PlayerList({
     }
 
     prevPlayersRef.current = playerList;
+    // leavingPlayers intentionally omitted: it's only read here to dedupe, and this
+    // effect should react only to playerList changing, not to its own state updates.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerList]);
 
   // Combine current + leaving players for rendering
   const allPlayers = [...playerList, ...leavingPlayers];
-
-  if (playerList.length > 0) {
-    // Debugging logs to track changes
-    // console.log(`👤👤👤👤 PLAYER LIST UPDATED`);
-    playerList.forEach((p, i) => {
-      // console.log(
-      //   ` ${i++}. ${p.userName} - ${p.dropped ? "(dropped)" : "in room"} - Is player turn: ${p.isPlayerTurn}`,
-      // );
-    });
-  }
 
   return (
     <div className="min-w-0 overflow-hidden flex flex-col">

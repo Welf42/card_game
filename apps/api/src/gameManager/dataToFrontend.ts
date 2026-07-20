@@ -13,11 +13,14 @@
 
 import { gameManager } from ".";
 import { getDropTimeouts } from "./gameManager";
-import { Room, GameCanvasRoom, GameCanvasPlayer } from "./types";
+import { Room } from "./types";
+import type { RoomView, RoomPlayerView } from "@shared/room";
+import type { PlayerInfoResponse } from "@shared/player-info";
+import type { RoomInfoResponse } from "@shared/room-info";
 
 // Get a filtered room version for the game rendering that doesn't show cards of other players except the observer
-export function getGameCanvasRoom(room: Room, observerPlayerId: string): GameCanvasRoom {
-  const gameCanvasPlayers: GameCanvasPlayer[] = room.players.map(p => { // for each player
+export function getGameCanvasRoom(room: Room, observerPlayerId: string): RoomView {
+  const gameCanvasPlayers: RoomPlayerView[] = room.players.map(p => { // for each player
     const isMe = p.playerId === observerPlayerId;
     
     return {
@@ -38,7 +41,7 @@ export function getGameCanvasRoom(room: Room, observerPlayerId: string): GameCan
     players: gameCanvasPlayers,
     game: room.game ? {
       currentPlayerId: room.game.table.players[room.game.table.turnIndex]?.id || "",
-      discardTopCard: room.game.table.discardPile?.[room.game.table.discardPile.length - 1] || null,
+      discardTopCard: room.game.table.discardPile.at(-1) ?? null,
       drawPileCount: room.game.table.drawPile.length || 0,
       currentColor: room.game.table.currentColor || "",
     } : undefined
@@ -47,7 +50,7 @@ export function getGameCanvasRoom(room: Room, observerPlayerId: string): GameCan
 
 
 // Returns a player object for the frontend with only the relevant info
-export function getFrontedPlayerInfo(playerId: string, userName: string, room: Room | null) {
+export function getFrontedPlayerInfo(playerId: string, userName: string, room: Room | null): PlayerInfoResponse {
   const player = room ? room.players.find(p => p.playerId === playerId) : null;
   return {
     playerId,
@@ -65,7 +68,7 @@ export function getFrontedPlayerInfo(playerId: string, userName: string, room: R
 }
 
 // Returns a room object for the frontend with only the relevant info
-export function getFrontedRoomInfo(roomid: string) {
+export function getFrontedRoomInfo(roomid: string): RoomInfoResponse | null {
   const room = gameManager.getRoomById(roomid);
   if (!room) return null;
   return {

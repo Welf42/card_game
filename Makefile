@@ -35,7 +35,7 @@ all: setup
 
 # Generates a .env file with random secure credentials if one doesn't exist.
 # Creates: POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DATABASE_URL,
-# JWT_SECRET, and EXPOSE_DEV_TOKENS. Safe to run — won't overwrite existing .env.
+# BETTER_AUTH_SECRET, BETTER_AUTH_URL, and EXPOSE_DEV_TOKENS. Safe to run — won't overwrite existing .env.
 env:
 	@if [ -f "$(ENV_FILE)" ]; then \
 		echo "✅  .env already exists"; \
@@ -44,11 +44,11 @@ env:
 		POSTGRES_USER=$$(node -e "console.log(require('crypto').randomBytes(8).toString('hex'))"); \
 		POSTGRES_PASSWORD=$$(node -e "console.log(require('crypto').randomBytes(16).toString('hex'))"); \
 		POSTGRES_DB=$$(node -e "console.log(require('crypto').randomBytes(8).toString('hex'))"); \
-		JWT_SECRET=$$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"); \
-		printf "POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\n\nDATABASE_URL=postgresql://%s:%s@db:5432/%s?schema=public\nJWT_SECRET=%s\n\nEXPOSE_DEV_TOKENS=true\n" \
+		BETTER_AUTH_SECRET=$$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"); \
+		printf "POSTGRES_USER=%s\nPOSTGRES_PASSWORD=%s\nPOSTGRES_DB=%s\n\nDATABASE_URL=postgresql://%s:%s@db:5432/%s?schema=public\nBETTER_AUTH_SECRET=%s\nBETTER_AUTH_URL=https://localhost:8443\n\nEXPOSE_DEV_TOKENS=true\n" \
 			"$$POSTGRES_USER" "$$POSTGRES_PASSWORD" "$$POSTGRES_DB" \
 			"$$POSTGRES_USER" "$$POSTGRES_PASSWORD" "$$POSTGRES_DB" \
-			"$$JWT_SECRET" > "$(ENV_FILE)"; \
+			"$$BETTER_AUTH_SECRET" > "$(ENV_FILE)"; \
 		echo "✅  .env created"; \
 	fi
 
@@ -298,15 +298,21 @@ db-migrate-init:
 	@echo "✅  Initial migration created and app running"
 
 # Wipes the database volume and restarts all containers from scratch.
-# The API container will re-apply existing migrations on startup
-# (via "prisma migrate deploy") and then seed.
+# The API container re-applies existing migrations on startup (via
+# "prisma migrate deploy"), then this explicitly seeds once the DB is
+# actually ready — seeding isn't chained into the container's own startup
+# command, see the comment on the api service in docker-compose.yml for why.
 # All existing data WILL BE LOST, but migrations are preserved.
 # Use this when you want a clean DB without regenerating migrations.
 db-reset:
 	@echo "🗑️   Wiping database and recreating from scratch..."
 	$(COMPOSE) down -v
 	$(COMPOSE) up -d
-	@echo "✅  Database reset: fresh schema applied"
+	@echo "  ⏳  Waiting for database and seeding..."
+	@until $(COMPOSE) exec -T db pg_isready -U app 2>/dev/null; do sleep 1; done
+	sleep 2
+	$(MAKE) db-seed
+	@echo "✅  Database reset: fresh schema applied and seeded"
 
 # Opens Prisma Studio — a visual database browser — at localhost:5555.
 # Lets you inspect tables, edit rows, and run queries in a GUI.

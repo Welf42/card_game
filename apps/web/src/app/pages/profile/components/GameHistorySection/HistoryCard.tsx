@@ -1,14 +1,14 @@
 import { cn } from "@/shared/lib/utils";
 import type { GameHistory } from "./types";
 import { OpponentsList } from "./OpponentsList";
-import { HandThumbDownIcon, TrophyIcon } from "@heroicons/react/24/solid";
+import { ThumbsDown, Trophy } from "lucide-react";
 
 type HistoryCardProps = {
   game: GameHistory;
 };
 
 type ResultViewModel = {
-  icon: typeof TrophyIcon | typeof HandThumbDownIcon;
+  icon: typeof Trophy | typeof ThumbsDown;
   iconStyle: string;
   title: "Won" | "Lost";
   bgStyle: string;
@@ -19,14 +19,14 @@ export function HistoryCard({ game }: HistoryCardProps) {
   const RESULT_VIEW_BY_RESULT: Record<GameHistory["result"], ResultViewModel> =
     {
       win: {
-        icon: TrophyIcon,
+        icon: Trophy,
         iconStyle: " text-white bg-green-500",
         title: "Won",
         bgStyle: "bg-green-50 border-green-200",
         titleStyle: "text-start text-[clamp(1.1rem,2.2vw,1.8rem)] min-[450px]:text-[clamp(1.6rem,3vw,2.3rem)] lg:text-[clamp(1.1rem,2.2vw,1.8rem)] font-bold text-green-500",
       },
       loss: {
-        icon: HandThumbDownIcon,
+        icon: ThumbsDown,
         iconStyle: " text-white bg-red-500",
         title: "Lost",
         bgStyle: "bg-red-50 border-red-200",

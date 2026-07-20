@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { EventBus } from "../../events/EventBus";
-import { FrontendRoom } from "../types/roomTypes";
+import type { RoomView } from "@shared/room";
 
 export function useRoomState() {
-  const [room, setRoom] = useState<FrontendRoom | null>(null);
+  const [room, setRoom] = useState<RoomView | null>(null);
 
   useEffect(() => {
-    const handleRoomState = (newRoom: FrontendRoom) => {
+    const handleRoomState = (newRoom: RoomView) => {
       setRoom(newRoom);
     };
 

@@ -13,6 +13,7 @@
 
 import { Player, Room} from "./types";
 import { MAX_PLAYERS_PER_ROOM} from "./types";
+import { logger } from "../logger";
 
 
 const playerRooms: Map<string, string> = new Map();     // playerId → roomId
@@ -32,7 +33,7 @@ export function setPlayerTimeout(playerId: string, timeout: NodeJS.Timeout) {
 export function clearPlayerTimeout(playerId: string) {
   const timeout = timeouts.get(playerId);
   if (timeout) {
-    console.log(`[Grace period] Cancelling for: ${getUsername(playerId)}`);
+    logger.info({ username: getUsername(playerId) }, "[Grace period] cancelling");
     clearTimeout(timeout);
     timeouts.delete(playerId);
   }
@@ -147,15 +148,9 @@ export function getDropTimeouts(): Map<string, ReturnType<typeof setTimeout>> {
 // --- Debug ---
 
   export function debugState() {
-    console.log("---- PLAYER STATE ----");
-
-    console.log("Online players:");
-    if (onlinePlayers.size === 0) {
-      console.log("No online players");
-    } else {
-      for (const [playerId, player] of onlinePlayers) {
-        const username = player.userName ? `${player.userName}` : "No Username";
-        console.log(`Player: ${username} - Room: ${getPlayerRoomId(playerId)}`);
-      }
-    }
+    const players = [...onlinePlayers.entries()].map(([playerId, player]) => ({
+      username: player.userName || "No Username",
+      roomId: getPlayerRoomId(playerId),
+    }));
+    logger.debug({ players }, "---- PLAYER STATE ----");
   }

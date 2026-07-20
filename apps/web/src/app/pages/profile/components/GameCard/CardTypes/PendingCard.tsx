@@ -11,7 +11,7 @@ export default function PendingCard({
   onRejoin,
   onLeave,
 }: PendingCardProps) {
-  const { timeLeft, isRunning, start } = PendingGameTimer(30_000);
+  const { isRunning, start } = PendingGameTimer(30_000);
 
   return (
     <div
@@ -35,9 +35,6 @@ export default function PendingCard({
             You won&apos;t be able to join or create a new room until you
             leave this one for good, decide quickly or you will be kicked out by default after 30 seconds of inactivity!
           </p>
-          {/* <p className="text-[clamp(1rem,1.5vw,1.5rem)] font-bold text-rose-500 tabular-nums">
-            {Math.ceil(timeLeft / 1000)}s
-          </p> */}
           <div className="mx-auto size-[clamp(2rem,4vw,3rem)] animate-spin rounded-full border-[3px] border-rose-200 border-t-rose-500" />
         </div>
 

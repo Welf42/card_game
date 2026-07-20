@@ -17,7 +17,7 @@ import { useLogHandlers } from "./hooks/useLogHandlers";
 /* My components */
 import { Login } from "./components/LogIn";
 import { Signup } from "./components/Signup";
-import background from "@/assets/backgrounds/bg_center.jpg";
+import background from "@/assets/backgrounds/bg_center.png";
 /* Types */
 
 const cardVariants = {
@@ -38,17 +38,17 @@ export default function EntryPage() {
 
   return (
     <div className="relative min-h-screen flex items-center justify-center ">
-      {/* Background image */}
+      {/* Background image — both cards now share one dark palette, so this is
+          just a subtle dim on flip rather than the old light/dark toggle */}
       <motion.div
         className="absolute inset-0 bg-center bg-cover z-0"
         style={{ backgroundImage: `url(${background})` }}
         animate={{
-          filter: mode === "signup"
-            ? "grayscale(100%) brightness(0.30)"
-            : "grayscale(0%) brightness(1)",
+          filter: mode === "signup" ? "brightness(0.55)" : "brightness(0.75)",
         }}
         transition={{ duration: 0.6, ease: easeOut }}
       />
+      <div className="absolute inset-0 bg-black/30 z-0" />
       {/* Login / Signup tab animated switch */}
       <div className="relative z-10 w-[92vw] sm:w-[450px] min-h-[480px] md:min-h-[550px] perspective-1000 overflow-hidden ">
         {/* FRONT: Login (white card face) */}

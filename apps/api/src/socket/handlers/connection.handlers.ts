@@ -10,40 +10,37 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
 import { FastifyInstance } from "fastify";
+import type { AppSocket } from "../types";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
-import { systemChatMsg } from ".";
-import { ChatMsgType } from "../../gameManager/chatEvents";
 
 
 // --- Connection Events ---
 
 export function registerConnectionHandlers(
   app: FastifyInstance,
-  socket: Socket,
-  broadcastGameCanvas: (roomId: string) => void
+  socket: AppSocket,
+  _broadcastGameCanvas: (roomId: string) => void
 ) {
     const { playerId, userName } = getIdentity(socket);
-    
-    
+
+
     // Auto-rejoin player to their room if they were in one (handles reconnections)
     const roomId = gameManager.getPlayerRoomId(playerId);
     if (roomId) {
-        console.log(`[Socket] ${userName} reconnected with new socketId: ${socket.id}`);
-        socket.join(roomId); // join back the room with the new socket to be able to receive room updates
-        console.log(`Player ${userName} automatically rejoin room ${roomId}`);
+        app.log.info({ userName, socketId: socket.id, roomId }, "[Socket] reconnected, auto-rejoined room");
+        void socket.join(roomId); // join back the room with the new socket to be able to receive room updates
     }
-    
+
     // Disconnect and leave room if in any
     socket.on("disconnect", () => {
-        console.log(`[Socket] ${userName} disconnected`);
         // Prevent older stale sockets (like a closed previous tab) from triggering the grace period
         const currentPlayer = gameManager.getOnlinePlayer(playerId);
         if (currentPlayer && currentPlayer.socketId !== socket.id) {
-            console.log(`[Socket] ${userName} Stale socket disconnected, ignoring.`);
-            return; 
+            app.log.info({ userName }, "[Socket] stale socket disconnected, ignoring");
+            return;
         }
+        app.log.info({ userName }, "[Socket] disconnected");
     });
 }

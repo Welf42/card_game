@@ -1,7 +1,7 @@
 import { StatsCards } from "./StatsCards";
 import { ExperienceBadge } from "./ExperienceBadge";
 import { useState } from "react";
-import { GlobeAmericasIcon } from "@heroicons/react/24/solid";
+import { Globe } from "lucide-react";
 import { LeaderboardModal } from "./LeaderboardModal";
 
 type AuthUser = {
@@ -19,15 +19,11 @@ import { ProfileAvatar } from "./ProfileAvatar";
 export function ProfileSection({
   user,
   stats,
-  onLogout,
   ...props
 }: {
   user?: AuthUser;
   stats: { wins: number; losses: number; rank: number | null };
-  onLogout?: () => void;
 } & React.ComponentProps<"div">) {
-  // console.log("User data was loaded:", user);
-
   const username = user?.profile?.username ?? user?.username ?? "Player";
   const memberSince = user?.createdAt ? new Date(user.createdAt) : null;
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
@@ -103,7 +99,7 @@ export function ProfileSection({
               onClick={() => setLeaderboardOpen(true)}
               className="flex items-center gap-1 rounded-xl bg-sky-500 px-4 py-2 text-[clamp(0.625rem,0.8vw,0.875rem)] font-semibold text-white shadow-sm hover:bg-sky-600 transition mb-[clamp(0.25rem,0.5vw,0.5rem)] cursor-pointer mr-auto"
             >
-              <GlobeAmericasIcon className="size-[clamp(0.75rem,1vw,1rem)]" />
+              <Globe className="size-[clamp(0.75rem,1vw,1rem)]" />
               See leaderboard
             </button>
             <StatsCards

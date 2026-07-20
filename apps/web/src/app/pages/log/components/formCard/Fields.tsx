@@ -10,7 +10,6 @@ import { Field, FieldGroup, FieldLabel } from "@/shared/components/ui/field";
 import { Input } from "@/shared/components/ui/input";
 
 import type { FormFields } from "../../types";
-import { useEffect } from "react";
 
 // SQL injection & XSS pattern detection — defense-in-depth.
 // Real prevention: Prisma parameterized queries + Fastify schema validation on backend.
@@ -22,7 +21,7 @@ function hasSqlInjection(value: string): boolean {
   // Semicolon     → stacked queries: SELECT 1; DROP TABLE users;
   // Equals        → ' OR 1=1 --  (most common injection pattern)
   // Backslash     → escape character abuse
-  if (/['\";=\\]/.test(value)) return true;
+  if (/['";=\\]/.test(value)) return true;
 
   // ── SQL comment markers (terminate a query early) ──
   // --         → line comment:  ' OR 1=1 --
@@ -78,13 +77,18 @@ export function Form({
 
   const fieldSignature = formFields.map((field) => field.id).join("|");
 
-  useEffect(() => {
+  // Reset form data when the set of fields changes (e.g. switching login <-> signup),
+  // derived during render instead of an effect — see
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [prevFieldSignature, setPrevFieldSignature] = useState(fieldSignature);
+  if (fieldSignature !== prevFieldSignature) {
+    setPrevFieldSignature(fieldSignature);
     setFormData(
       Object.fromEntries(
         formFields.map((field) => [field.id, field.initialValue ?? ""]),
       ),
     );
-  }, [fieldSignature]);
+  }
 
   const handleChange = (id: string, value: string) =>
     setFormData((p) => ({ ...p, [id]: value }));
@@ -149,7 +153,7 @@ export function Form({
               {field.extra}
             </div>
             <Input
-              className="bg-slate-500/20 text-slate-800 border-0 text-xs md:text-sm h-8 md:h-10"
+              className="bg-black/40 text-stone-100 placeholder:text-stone-500 border border-amber-900/30 focus-visible:ring-amber-600/50 focus-visible:border-amber-700/60 text-xs md:text-sm h-8 md:h-10"
               id={field.id}
               type={field.type}
               placeholder={field.placeholder}
@@ -168,7 +172,7 @@ export function Form({
           <Button
             type="submit"
             disabled={isLoading}
-            className="bg-emerald-400 mt-5 hover:bg-emerald-500 text-white active:scale-95 transition-transform text-xs md:text-sm h-8 md:h-11"
+            className="bg-amber-600 mt-5 hover:bg-amber-500 text-black font-semibold active:scale-95 transition-transform text-xs md:text-sm h-8 md:h-11"
           >
             {isLoading ? `Loading ${submitLabel} request..` : submitLabel}
           </Button>

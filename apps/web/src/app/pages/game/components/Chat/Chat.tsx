@@ -1,17 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { socket } from "@/socket/Socket";
-import type { PlayerListItem } from "../../hooks/useGamePage";
-
-type ChatMessage = {
-  senderId: string;
-  msg: string;
-  time?: string;
-  avatarUrl?: string;
-};
+import type { ChatMessage } from "@shared/chat";
 
 // Avatar: loads real user avatar, falls back to initials
 function MessageAvatar({ name, src }: { name: string; src?: string }) {
-  const cacheBuster = useRef(Date.now()); //used to force reload the image when the src changes
+  const [cacheBuster] = useState(() => Date.now()); // force-reloads the image when the src changes
   const initial = name.charAt(0).toUpperCase();
   const colors = [
     "bg-rose-400",
@@ -31,7 +24,7 @@ function MessageAvatar({ name, src }: { name: string; src?: string }) {
     >
       {src ? (
         <img
-          src={src ? `${src}?t=${cacheBuster.current}` : undefined} // add cache buster to force reload the image when the src changes
+          src={src ? `${src}?t=${cacheBuster}` : undefined} // cache buster forces the image to reload when the src changes
           alt={name}
           className="h-full w-full object-cover"
           onError={(e) => {
@@ -54,19 +47,8 @@ export default function Chat() {
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const handleChatMessage = (data: {
-      msg: string;
-      senderId?: string;
-      avatarUrl?: string;
-    }) => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          senderId: data.senderId || "",
-          msg: data.msg,
-          avatarUrl: data.avatarUrl,
-        },
-      ]);
+    const handleChatMessage = (message: ChatMessage) => {
+      setMessages((prev) => [...prev, message]);
     };
 
     socket.on("chat_message", handleChatMessage);
@@ -78,16 +60,8 @@ export default function Chat() {
 
   // Request chat history on mount
   useEffect(() => {
-    const handleHistory = (
-      history: { username: string; msg: string; avatarUrl?: string }[],
-    ) => {
-      setMessages(
-        history.map((h) => ({
-          senderId: h.username,
-          msg: h.msg,
-          avatarUrl: h.avatarUrl,
-        })),
-      );
+    const handleHistory = (history: ChatMessage[]) => {
+      setMessages(history);
     };
     socket.on("chat_history_response", handleHistory);
     socket.emit("chat_history_request");
@@ -163,9 +137,6 @@ export default function Chat() {
                   <div className="flex items-baseline gap-2">
                     <span className="text-sm md:text-base 2xl:text-lg font-semibold text-slate-800 truncate">
                       {msg.senderId}
-                    </span>
-                    <span className="text-xs md:text-sm 2xl:text-base text-slate-400">
-                      {msg.time}
                     </span>
                   </div>
                   <p className="text-sm 2xl:text-base pr-2 text-slate-600 wrap-break-word text-start overflow-hidden">

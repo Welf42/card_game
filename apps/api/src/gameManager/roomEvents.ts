@@ -13,6 +13,7 @@
 import * as gm from "./gameManager";
 import { Room, RoomResult, RoomIdResult, MAX_ROOM_NAME_LENGTH, DROP_TIMER_DURATION } from "./types";
 import { MAX_PLAYERS_PER_ROOM } from "./types";
+import { logger } from "../logger";
 
 // --- Room Events ---
 
@@ -31,7 +32,7 @@ export function createRoom(roomName: string, playerId: string): RoomResult {
   };
   const validation = validateRoomName(roomName);
   if (!validation.success)
-    return {success: false, roomId: "undefined", error: validation.error};
+    return { success: false, error: validation.error };
   gm.getRoomsByIdMap().set(roomId, room);
   gm.getRoomsByNameMap().set(roomName, room);
   return { success: true, room: room };
@@ -41,7 +42,7 @@ export function createRoom(roomName: string, playerId: string): RoomResult {
 export function joinRoom(name: string, playerId: string): RoomResult {
   const room = gm.getRoomByName(name); // does the room they ask to join exist?
   if (!room)
-    return { success: false, roomId: "undefined", error: "Requested room not found" };
+    return { success: false, error: "Requested room not found" };
   
   const currentRoomId = gm.getPlayerRoomId(playerId);
   const roomId = room.id;
@@ -59,7 +60,7 @@ export function joinRoom(name: string, playerId: string): RoomResult {
   leaveRoom(playerId);
   const player = gm.getOnlinePlayer(playerId);
   if (!player)
-    return { success: false, roomId: "undefined", error: "Player not found" };
+    return { success: false, error: "Player not found" };
   room.players.push(player);
   gm.addToPlayerRoom(playerId, roomId); // add to playerRooms
   return { success: true, room: room };;
@@ -70,13 +71,13 @@ export function joinRoom(name: string, playerId: string): RoomResult {
 export function leaveRoom(playerId: string): RoomIdResult {
   const currentRoomId = gm.getPlayerRoomId(playerId);
   if (currentRoomId == null) 
-    return {success: false, roomId: "undefined", error: "Player not in room"};
+    return { success: false, error: "Player not in room" };
   const room = gm.getRoomsByIdMap().get(currentRoomId);
   if (!room)
-    return { success: false, roomId: "undefined", error: "Room object not found" };
+    return { success: false, error: "Room object not found" };
   const removed = gm.removePlayerFromPlayersArray(room.players, playerId);
   if (!removed)
-    return { success: false, roomId: "undefined", error: "Player not in room array" };
+    return { success: false, error: "Player not in room array" };
   gm.getPlayerRoomsMap().delete(playerId);
   gm.deleteRoomIfEmpty(room);
   return { success: true, roomId: currentRoomId };
@@ -99,11 +100,11 @@ export function startDropTimer(playerId: string, onExpired?: DropTimerExpiredCal
     if (!roomId) return;
     const res = leaveRoom(playerId);
     if (res.success) onExpired?.({ playerId, roomId }); // invoke callback to handle socket actions after player is removed from room
-    console.log("[drop-timer] expired for", username);
+    logger.info({ username }, "[drop-timer] expired");
   }, DROP_TIMER_DURATION);
-  
+
   gm.getDropTimeouts().set(playerId, timer);
-  console.log("[drop-timer] started for", username);
+  logger.info({ username }, "[drop-timer] started");
 }
 
 
@@ -113,7 +114,7 @@ export function cancelDropTimer(playerId: string) {
   if (timer) {
     clearTimeout(timer);
     gm.getDropTimeouts().delete(playerId);
-    console.log("[drop-timer] cancelled for", username);
+    logger.info({ username }, "[drop-timer] cancelled");
   }
 }
 
@@ -124,7 +125,7 @@ export function cancelDropTimer(playerId: string) {
 export function isLonelyPlayer(roomId: string): boolean {
   const room = gm.getRoomById(roomId);
   if (!room) {
-    console.error(`Failed to check lonely player: room ${roomId} not found`);
+    logger.error({ roomId }, "failed to check lonely player: room not found");
     return false;
   }
   const lonely = room.players.length === 1 && room.state === "playing";
@@ -149,15 +150,15 @@ do {
 
 
 // Check for room name rules and duplicates. Returns true or false with an error message.
-function validateRoomName(name: string): RoomResult {
+function validateRoomName(name: string): { success: true } | { success: false; error: string } {
   if (!name || name.trim().length === 0)
-    return {success: false, roomId: "undefined", error: "Room name cannot be empty"};
+    return { success: false, error: "Room name cannot be empty" };
   if (gm.getRoomsByNameMap().has(name))
-    return {success: false, roomId: "undefined", error: "Room name already exists"};
+    return { success: false, error: "Room name already exists" };
   if (name.length > MAX_ROOM_NAME_LENGTH)
-    return {success: false, roomId: "undefined", error: `Room name cannot exceed ${MAX_ROOM_NAME_LENGTH} characters`};
+    return { success: false, error: `Room name cannot exceed ${MAX_ROOM_NAME_LENGTH} characters` };
   const regex = /^[a-zA-Z0-9\-_!?.]+$/;
   if (!regex.test(name))
-    return { success: false, roomId: "undefined", error: "Room name contains invalid characters"};
-  return { success: true, room: null as any };
+    return { success: false, error: "Room name contains invalid characters" };
+  return { success: true };
 }

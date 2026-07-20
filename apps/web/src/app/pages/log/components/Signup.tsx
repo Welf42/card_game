@@ -17,13 +17,10 @@ export function Signup({
 
   const handleSubmit = async (values: Record<string, string>) => {
     await onSignup(values);
-    // console.log(
-    //   `signup submitted - Username:"${values.username}" password:"${values.password}"`,
-    // );
   };
 
   return (
-    <Card className="h-full rounded-2xl border-2 border-gray-900 shadow-2xl shadow-slate-900 bg-black text-white justify-center">
+    <Card className="h-full rounded-2xl border border-amber-900/40 bg-linear-to-b from-stone-900 via-neutral-900 to-black text-stone-100 shadow-2xl shadow-black/60 justify-center">
       <Header
         cardTitle={"Sign up"}
         cardDescription="Already have an account?"

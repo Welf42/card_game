@@ -3,11 +3,11 @@
 import { useState } from "react";
 import {
   Dialog,
+  DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogPanel,
   DialogTitle,
-} from "@/shared/animate-ui/components/headless/dialog";
+} from "@/shared/components/ui/dialog";
 import { PrivacyPolicyContent } from "@/shared/components/legal/PrivacyPolicyContent";
 import { TermsContent } from "@/shared/components/legal/TermsContent";
 
@@ -60,16 +60,16 @@ export function Footer() {
         <Dialog
           key={link.id}
           open={activeModal === link.id}
-          onClose={() => setActiveModal(null)}
+          onOpenChange={(open) => setActiveModal(open ? link.id : null)}
         >
-          <DialogPanel from="bottom" className="bg-neutral-900 text-white">
+          <DialogContent className="bg-neutral-900 text-white">
             <DialogHeader className="gap-2">
               <DialogTitle className="text-white">{link.label}</DialogTitle>
               <DialogDescription className="text-white/70">
                 {link.content}
               </DialogDescription>
             </DialogHeader>
-          </DialogPanel>
+          </DialogContent>
         </Dialog>
       ))}
     </footer>

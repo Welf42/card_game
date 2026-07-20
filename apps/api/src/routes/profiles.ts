@@ -2,6 +2,7 @@ import { writeFile, unlink } from "fs/promises";
 import { mkdirSync } from "fs";
 import path from "path";
 import sharp from "sharp";
+import type { FastifyInstance } from "fastify";
 import { gameManager } from "../gameManager";
 import { utils } from "../gameManager";
 
@@ -23,7 +24,7 @@ async function deleteLocalAvatar(avatarUrl: string | null) {
   await unlink(path.join(AVATAR_DIR, filename)).catch(() => {});
 }
 
-function syncAvatarInMemory(app: any, playerId: string, avatarUrl: string | null) {
+function syncAvatarInMemory(app: FastifyInstance, playerId: string, avatarUrl: string | null) {
   const nextAvatar = avatarUrl ? `${avatarUrl}?v=${Date.now()}` : "/avatars/default.png";
 
   // modify avatar
@@ -41,7 +42,7 @@ function syncAvatarInMemory(app: any, playerId: string, avatarUrl: string | null
       roomPlayer.avatarUrl = nextAvatar;
 
 
-  const io = (app as any).io;
+  const io = app.io;
   if (!io) return;
 
   //send updates
@@ -49,7 +50,7 @@ function syncAvatarInMemory(app: any, playerId: string, avatarUrl: string | null
 
 }
 
-export async function profileRoutes(app: any) {
+export async function profileRoutes(app: FastifyInstance) {
   app.post(
     "/me/avatar",
     {
@@ -60,11 +61,11 @@ export async function profileRoutes(app: any) {
           max: 5,
           timeWindow: "5 minutes",
           hook: "preHandler", // makes shure that the check runs after authentication, so request.user exists
-          keyGenerator: (request: any) => {
+          keyGenerator: (request) => {
             return (request.user as { sub?: string })?.sub ?? request.ip;
           },
           // Added custom error messages to provdie better feedback for the client when rate limit is exceeded
-          errorResponseBuilder: (_req: any, ctx: any) => ({
+          errorResponseBuilder: (_req, ctx) => ({
             statusCode: 429,
             error: "Too Many Requests",
             message: `Too many uploads. \n Wait ${ctx.after} cooldown`,
@@ -72,7 +73,7 @@ export async function profileRoutes(app: any) {
         },
       },
     },
-    async (request: any, reply: any) => {
+    async (request, reply) => {
       const payload = request.user as { sub?: string };
       if (!payload.sub) return reply.code(401).send({ error: "unauthorized" });
 
@@ -126,7 +127,7 @@ export async function profileRoutes(app: any) {
   app.delete(
     "/me/avatar",
     { preHandler: [app.auth] },
-    async (request: any, reply: any) => {
+    async (request, reply) => {
       const payload = request.user as { sub?: string };
       if (!payload.sub) return reply.code(401).send({ error: "unauthorized" });
 

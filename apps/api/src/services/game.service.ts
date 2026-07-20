@@ -1,6 +1,8 @@
+import type { PrismaClient } from "@prisma/client";
+
 // Called when a game starts. Creates a RUNNING Game record and returns its id.
 // Store the returned id on room.gameDbId so it can be passed to finalizeGame/abortGame later.
-export async function createGameRecord(prisma: any, roomName?: string): Promise<string> {
+export async function createGameRecord(prisma: PrismaClient, roomName?: string): Promise<string> {
   const game = await prisma.game.create({
     data: {
       status: "RUNNING",
@@ -15,7 +17,7 @@ export async function createGameRecord(prisma: any, roomName?: string): Promise<
 // Pass the winnerId and the full playerIds list — placement is assigned here.
 // Marks the game FINISHED and writes one GamePlayer row per participant.
 export async function finalizeGame(
-  prisma: any,
+  prisma: PrismaClient,
   gameId: string,
   winnerId: string,
   playerIds: string[]
@@ -37,7 +39,7 @@ export async function finalizeGame(
 
 // Called when a game is interrupted (player disconnects, room closes mid-game).
 // Marks the game ABORTED so it is excluded from stats and leaderboard.
-export async function abortGame(prisma: any, gameId: string): Promise<void> {
+export async function abortGame(prisma: PrismaClient, gameId: string): Promise<void> {
   await prisma.game.update({
     where: { id: gameId },
     data: { status: "ABORTED", endedAt: new Date() },

@@ -10,14 +10,15 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-import { Socket } from "socket.io";
-import { FastifyInstance } from "fastify/types/instance";
+import { FastifyInstance } from "fastify";
+import type { AppSocket } from "../types";
 import { gameManager } from "../../gameManager";
 import { getIdentity } from "../socket.utils";
 import { systemChatMsg } from "./index";
 import { ChatMsgType } from "../../gameManager/chatEvents";
 import { createGameRecord, finalizeGame, abortGame } from "../../services/game.service";
 import { getGameCanvasRoom } from "../../gameManager/dataToFrontend"
+import type { SelectableColor } from "@shared/card";
 import "../../plugins/prisma"; // Load Prisma module augmentation
 
 // type Event = { color: boolean; uno: boolean; finish: boolean };
@@ -27,7 +28,7 @@ import "../../plugins/prisma"; // Load Prisma module augmentation
 
 export function registerGameHandlers(
   app: FastifyInstance,
-  socket: Socket,
+  socket: AppSocket,
   broadcastGameCanvas: (roomId: string) => void,
   broadcastGamePage: (roomId: string) => void,
 ) {
@@ -42,18 +43,16 @@ export function registerGameHandlers(
 
     const res = gameManager.playCard(playerId, cardIndex);
     if (!res.success) {
-      console.log(`Are we here? ${res.error}`);
       socket.emit("error_front", res.error);
-      const roomId = gameManager.getPlayerRoomId(playerId);
-      const room = gameManager.getRoomById(roomId);
-      broadcastGameCanvas(res.roomId);
-      broadcastGamePage(res.roomId);
-      if (room?.game?.table.draw == 0)
-        socket.emit("display_pass_button");
+      if (res.roomId) {
+        const room = gameManager.getRoomById(res.roomId);
+        broadcastGameCanvas(res.roomId);
+        broadcastGamePage(res.roomId);
+        if (room?.game?.table.draw == 0)
+          socket.emit("display_pass_button");
+      }
       return;
     }
-    // this was encapsulated in an else statement
-    if (!res.success) socket.emit("error", { message: res.error });
     broadcastGameCanvas(res.roomId);
     const events = gameManager.checkGameEvent(res.roomId);
     if (!events) {
@@ -62,7 +61,7 @@ export function registerGameHandlers(
     }
     if (events.finish) {
       systemChatMsg(playerId, res.roomId, socket, ChatMsgType.WON_GAME);
-      await endGame(res.roomId, socket);
+      await endGame(res.roomId);
       broadcastGameCanvas(res.roomId);
       return;
     }
@@ -76,7 +75,7 @@ export function registerGameHandlers(
     }
     if (res.success === true)
       gameManager.passTurn(playerId, res.roomId);
-    console.log(`[play_card] player ${playerId} played card index ${cardIndex} in room ${res.roomId}`);
+    app.log.info({ playerId, cardIndex, roomId: res.roomId }, "[play_card] card played");
     broadcastGameCanvas(res.roomId);
     broadcastGamePage(res.roomId);
   });
@@ -85,7 +84,10 @@ export function registerGameHandlers(
   socket.on("draw_card", () => {
     const { playerId } = getIdentity(socket);
     const res = gameManager.drawCard(playerId);
-    if (!res.success) socket.emit("error", { message: res.error });
+    if (!res.success) {
+      socket.emit("error", { message: res.error });
+      return;
+    }
     broadcastGameCanvas(res.roomId);
     socket.emit("display_pass_button");
   });
@@ -94,14 +96,19 @@ export function registerGameHandlers(
   socket.on("select_wild_color", ({ color }) => {
     const { playerId } = getIdentity(socket);
 
-    const validColors = ["red", "blue", "green", "yellow"];
+    // Runtime check: the type only guarantees this at compile time, the actual
+    // wire payload from a socket event is not verified by TypeScript.
+    const validColors: SelectableColor[] = ["red", "blue", "green", "yellow"];
     if (!validColors.includes(color)) {
       socket.emit("error", { message: "Invalid color" });
       return;
     }
 
     const res = gameManager.selectWildColor(playerId, color);
-    if (!res.success) socket.emit("error", { message: res.error });
+    if (!res.success) {
+      socket.emit("error", { message: res.error });
+      return;
+    }
 
     broadcastGameCanvas(res.roomId);
     broadcastGamePage(res.roomId);
@@ -111,7 +118,10 @@ export function registerGameHandlers(
   socket.on("on_press_pass_button", () => {
     const { playerId } = getIdentity(socket);
     const res = gameManager.passTurnButton(playerId);
-    if (!res.success) socket.emit("error", { message: res.error });
+    if (!res.success) {
+      socket.emit("error", { message: res.error });
+      return;
+    }
     broadcastGameCanvas(res.roomId);
     broadcastGamePage(res.roomId);
   });
@@ -155,7 +165,7 @@ export function registerGameHandlers(
       socket.emit("game_start_error", { message: res.error });
       return;
     }
-    console.log(`Game started in room ${res.room.id}`);
+    app.log.info({ roomId: res.room.id }, "game started");
     const gameDbId = await createGameRecord(app.prisma, res.room.name); //DB recored creation
     res.room.gameDbId = gameDbId;
     socket.nsp.to(res.room.id).emit("game_start_success", { roomId: res.room.id });
@@ -165,10 +175,10 @@ export function registerGameHandlers(
   });
 
   // Send finished game data to the Database and announce the finished game
-  async function endGame(roomId: string, socket: Socket) {
+  async function endGame(roomId: string) {
     const res = gameManager.endGame(roomId);
     if (!res.success) {
-      console.error(`Failed to end game in room ${roomId}: ${res.error}`);
+      app.log.error({ roomId, error: res.error }, "failed to end game");
       return;
     }
     if (res.room && res.gameDbId && res.winnerId) {
@@ -179,8 +189,8 @@ export function registerGameHandlers(
   }
 
   // Abort game - can be triggered by frontend
-  socket.on("abort_game", async ({ roomId }) => {
-    abortGameAndCleanup(roomId, "aborted_by_frontend");
+  socket.on("abort_game", async ({ roomId }: { roomId: string }) => {
+    await abortGameAndCleanup(roomId, "aborted_by_frontend");
   });
 
 
@@ -188,13 +198,13 @@ export function registerGameHandlers(
   async function abortGameAndCleanup(roomId: string, reason: string) {
     const room = gameManager.getRoomById(roomId);
     if (!room) {
-      console.error(`Failed to abort game: room ${roomId} not found`);
+      app.log.error({ roomId }, "failed to abort game: room not found");
       return;
     }
     room.state = "finished";
     if (room.gameDbId)
       await abortGame(app.prisma, room.gameDbId);
     socket.nsp.to(roomId).emit("game_aborted", { roomId, reason: reason });
-    console.log(`Game in room ${roomId} aborted due to: ${reason}`);
+    app.log.info({ roomId, reason }, "game aborted");
   }
 }

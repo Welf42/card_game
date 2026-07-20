@@ -13,7 +13,7 @@ export class Table {
   draw: number;
 
   drawPile: Card[];
-  discardPile: Card[] | undefined;
+  discardPile: Card[];
 
   playerPlayed: boolean;
 
@@ -64,7 +64,7 @@ export class Table {
     }
   }
 
-  initialCard() {
+  initialCard(): Card {
     let card = this.drawPile.pop();
 
     while (card?.value === "4plus" || card?.value === "2plus" || card?.value === "color"
@@ -73,6 +73,7 @@ export class Table {
       card = this.drawPile.pop();
     }
 
+    if (!card) throw new Error("Deck exhausted while dealing the initial card");
     return card;
   }
 

@@ -1,34 +1,38 @@
-import dotenv from "dotenv";
-import Fastify from "fastify";
+// Must be the first import: a few modules (src/auth.ts) read env vars at
+// module-evaluation time, which happens before any later import's top-level
+// code runs — so .env has to be loaded before those imports, not after them.
+import "dotenv/config";
+
+import Fastify, { type FastifyError } from "fastify";
+import { validatorCompiler, serializerCompiler } from "fastify-type-provider-zod";
 
 import "./plugins/prisma"; // Load Prisma module augmentation
 import { prismaPlugin } from "./plugins/prisma";
 import { authPlugin } from "./plugins/auth";
 import { rateLimitPlugin } from "./plugins/rate_limit";
 import { multipartPlugin } from "./plugins/multipart";
-import { authRoutes } from "./routes/auth";
 import { userRoutes } from "./routes/users";
 import { profileRoutes } from "./routes/profiles";
 import { setupSocket } from "./socket/socket";
 import { gameManager } from "./gameManager";
+import { loggerOptions } from "./logger";
 import fastifyStatic from "@fastify/static";
 import path from "path";
 
+const app = Fastify({ logger: loggerOptions, trustProxy: true });
 
-dotenv.config();
+// Lets any route validate/serialize request bodies with Zod schemas.
+app.setValidatorCompiler(validatorCompiler);
+app.setSerializerCompiler(serializerCompiler);
 
-const app = Fastify({ logger: false, trustProxy: true });
-
-app.setErrorHandler((err, req, reply) => {
+app.setErrorHandler((err: FastifyError, req, reply) => {
   req.log.error(err);
-  if ((err as any).code === 'FST_ERR_VALIDATION') {
-    const v = (err as any).validation?.[0];
+  if (err.code === 'FST_ERR_VALIDATION') {
+    const v = err.validation?.[0];
     const field = v?.instancePath?.replace('/', '') || 'input';
-    if (field === 'password' && v?.keyword === 'pattern')
-      return reply.code(400).send({ error: 'password must be at least 8 characters and include uppercase, lowercase, and a number' });
     return reply.code(400).send({ error: `${field}: ${v?.message ?? 'invalid'}` });
   }
-  reply.code((err as any).statusCode || 500).send(err);
+  reply.code(err.statusCode || 500).send(err);
 });
 
 app.get("/api/health", async () => ({ ok: true }));
@@ -57,7 +61,6 @@ const start = async () => {
   });
 
 
-  await app.register(authRoutes, { prefix: "/api/auth" });
   await app.register(userRoutes, { prefix: "/api/users" });
   await app.register(profileRoutes, { prefix: "/api/profiles" });
 

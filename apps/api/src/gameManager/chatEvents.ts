@@ -45,10 +45,10 @@ const CHAT_MESSAGE_TEXT: Record<ChatMsgType, string> = {
 export function prepareChatMsg(playerId: string, msg: string): RoomIdResult {
     const roomId = getPlayerRoomId(playerId);
     if (!roomId)
-        return {success: false, roomId: "undefined", error: "Player is not in room"};
+        return { success: false, error: "Player is not in room" };
     const room = getRoomById(roomId);
     if (!room)
-        return {success: false, roomId: "undefined", error: "Room not found"};
+        return { success: false, error: "Room not found" };
     if (msg.length === 0 || msg.length > MAX_MSG_LENGTH)
         return {success: false, roomId: roomId, error: `Message must be between 1 and ${MAX_MSG_LENGTH} characters`};
     const username = getUsername(playerId) || "Unknown";
@@ -74,8 +74,8 @@ export function prepareStrChatMsg(playerId: string, roomId: string, msgType: Cha
 
 
 // Helper to add message to room's chat history and trim history if exceeds max
-function addMsgToChatHistory(room: Room, username: string, msg: string, avatarUrl?: string) {
-    room.chatHistory.push({ username, msg, avatarUrl: avatarUrl ?? "" });
+function addMsgToChatHistory(room: Room, senderId: string, msg: string, avatarUrl?: string) {
+    room.chatHistory.push({ senderId, msg, avatarUrl });
     if (room.chatHistory.length > MAX_MSG_HISTORY) {
         room.chatHistory.shift();
     }

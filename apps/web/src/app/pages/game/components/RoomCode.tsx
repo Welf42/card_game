@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { GameOverState } from "../hooks/useGamePage";
 
 export default function RoomCode({
   roomName,
@@ -7,10 +8,7 @@ export default function RoomCode({
 }: {
   roomName: string;
   gameStarted: boolean;
-  gameOver?: {
-    reason: "finished" | "lonely";
-    winnerId?: string;
-  } | null;
+  gameOver?: GameOverState;
 }) {
   const [copied, setCopied] = useState(false);
 
