@@ -4,6 +4,26 @@ This repo started as **Transcendence** — a real-time multiplayer UNO game buil
 
 ---
 
+## The New Game
+
+**Status: tech-stack foundation done, game engine not started yet.** See
+[`ROADMAP.md`](ROADMAP.md) for the living progress checklist — that's the
+place to check what's actually done vs. still pending.
+
+A two-player, turn-based card game with creatures, resources, and combat —
+deliberately starting small (a 5-card MVP pool, no deck building, no
+matchmaking) rather than "Magic: The Gathering online." Theme isn't decided
+yet. Full ruleset and the intended engine architecture:
+[`docs/game-design/rules.md`](docs/game-design/rules.md).
+
+The strategy: reuse this repo's multiplayer/auth/infra plumbing as-is (it
+already works — rooms, sessions, reconnect, match history) and build a new
+game engine on top of it. The tech-stack work below is that reused
+foundation; what's actually new is the game engine itself, which hasn't
+been started.
+
+---
+
 ## Acknowledgments
 
 The original multiplayer UNO game — auth system, real-time game engine, room/socket layer, and Docker infrastructure — was built collaboratively by **grial**, **ilazar**, **jslusark**, and **wlucke** as part of the 42 school common core. This fork continues development as a solo project, using that work as its foundation.
@@ -92,5 +112,6 @@ Flow: browser → `https://localhost:8443` → NGINX terminates TLS → proxies 
 
 ## Docs & Tests
 
-- [`docs/`](docs/) — architecture notes (`docs/architecture/`) and local dev/tooling notes (`docs/dev-environment/`)
+- [`ROADMAP.md`](ROADMAP.md) — living progress checklist for the new game
+- [`docs/`](docs/) — game design (`docs/game-design/`), architecture notes (`docs/architecture/`), and local dev/tooling notes (`docs/dev-environment/`)
 - [`tests/backend.sh`](tests/backend.sh) — integration test suite (auth, socket auth, room/game flow, chat, leaderboard) against a running stack

@@ -1,5 +1,14 @@
 # Docs
 
+## [`game-design/`](game-design/)
+
+The new game's actual design — not infrastructure. See
+[`../ROADMAP.md`](../ROADMAP.md) for progress against this.
+
+| Doc | Covers |
+|---|---|
+| [`rules.md`](game-design/rules.md) | Match setup, turn phases, resources, the MVP card pool, combat, and the intended engine architecture |
+
 ## [`architecture/`](architecture/)
 
 How the app's code actually works.
