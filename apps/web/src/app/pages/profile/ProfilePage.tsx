@@ -7,7 +7,7 @@ import type { GameHistory } from "./components/GameHistorySection/types";
 import { GameCard} from "./components/GameCard/GameCard";
 
 import { Footer } from "@/shared/components/footer";
-import background from "@/assets/backgrounds/unocards_gemini.png";
+import background from "@/assets/backgrounds/bg_deck.png";
 
 export default function ProfilePage() {
   const { user, logout, isAuthenticated, refreshUser } = useAuthContext(); // pulls the auth state every time the profile page is mounted (or re-mounted) and sets the user state in the auth context

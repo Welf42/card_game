@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router";
-import background from "@/assets/backgrounds/unocards_gemini.png";
+import background from "@/assets/backgrounds/bg_deck.png";
 
 import { useGamePage } from "./hooks/useGamePage";
 import PlayerList from "./components/PlayerList";

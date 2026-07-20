@@ -1,4 +1,4 @@
-import background from "@/assets/backgrounds/unocards_gemini.png";
+import background from "@/assets/backgrounds/bg_error.png";
 
 export default function GamePageError({ roomError }: { roomError: string }) {
   return (
